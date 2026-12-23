@@ -321,18 +321,18 @@ router.get('/app/logout', async (req, res) => {
 });
 
 // Admin Panel pages (hidden URL + noindex)
-router.get('/piksa-manage-area/login', async (req, res) => {
+router.get('/amul/login', async (req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  if (await getSessionAdmin(req)) return res.redirect('/piksa-manage-area');
+  if (await getSessionAdmin(req)) return res.redirect('/amul');
   res.sendFile(path.join(ADMIN_DIR, 'login.html'));
 });
 
-router.get(['/piksa-manage-area', '/piksa-manage-area/'], requireAdminPage, (_req, res) => {
+router.get(['/amul', '/amul/'], requireAdminPage, (_req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.sendFile(path.join(ADMIN_DIR, 'index.html'));
 });
 
-router.get('/piksa-manage-area/4F94yswHTLa5MpqwkaXmt1mRJElXxc1wG0SQ', requireAdminPage, (_req, res) => {
+router.get('/amul/4F94yswHTLa5MpqwkaXmt1mRJElXxc1wG0SQ', requireAdminPage, (_req, res) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.sendFile(path.join(ADMIN_DIR, 'gateway_b.html'));
 });

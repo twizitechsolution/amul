@@ -3,9 +3,9 @@ const { db, pool, initDb } = require('../src/db');
 const { hashPassword } = require('../src/auth');
 
 async function main() {
-  const newPass = String(process.argv[2] || 'PiksaAdm!94xK#26').trim();
-  if (newPass.length < 8) {
-    throw new Error('Admin password must be at least 8 characters.');
+  const newPass = String(process.argv[2] || 'Amul143').trim();
+  if (newPass.length < 6) {
+    throw new Error('Admin password must be at least 6 characters.');
   }
 
   await initDb();

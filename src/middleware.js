@@ -66,7 +66,7 @@ async function requireAdminPage(req, res, next) {
   try {
     const admin = await getSessionAdmin(req);
     if (!admin) {
-      return res.redirect('/piksa-manage-area/login');
+      return res.redirect('/amul/login');
     }
     req.admin = admin;
     next();

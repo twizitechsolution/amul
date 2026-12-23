@@ -47,7 +47,7 @@
     <div class="brand">
       <img src="/assets/img/logo_a.png" alt="AMUL" />
       <div>
-        <h1>AMUL Admin</h1>
+        <h1>Admin</h1>
         <p>Separate Management Portal</p>
       </div>
     </div>
@@ -75,7 +75,7 @@
       const btn = document.getElementById('loginBtn');
       btn.disabled = true;
       try {
-        const res = await fetch('/api/piksa-manage-area/login', {
+        const res = await fetch('/api/amul/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -90,7 +90,7 @@
           btn.disabled = false;
           return;
         }
-        window.location.href = data.redirect || '/piksa-manage-area';
+        window.location.href = data.redirect || '/amul';
       } catch {
         errBox.textContent = 'Network error';
         errBox.style.display = 'block';

@@ -22,7 +22,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // API routes
 app.use('/api', apiRoutes);
-app.use('/api/piksa-manage-area', (_req, res, next) => {
+app.use('/api/amul', (_req, res, next) => {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
   next();
 }, adminRoutes);
@@ -56,7 +56,7 @@ async function startServer() {
   app.listen(PORT, () => {
     console.log(`AMUL server running at http://localhost:${PORT} (MySQL)`);
     console.log(`User App Login: http://localhost:${PORT}/h5/pages/reset/login`);
-    console.log(`Admin Panel Login: http://localhost:${PORT}/piksa-manage-area/login`);
+    console.log(`Admin Panel Login: http://localhost:${PORT}/amul/login`);
   });
 
   runMidnightDailyIncomeJob();

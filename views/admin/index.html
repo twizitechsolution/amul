@@ -259,7 +259,7 @@
     <div class="sb-brand" style="justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:10px;">
         <img src="/assets/img/logo_a.png" alt="AMUL" />
-        <span>AMUL Admin</span>
+        <span>Admin</span>
       </div>
       <button onclick="adminLogout()" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:0;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;">Logout</button>
     </div>
@@ -763,7 +763,7 @@
 
     async function api(url, opts = {}) {
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, ...opts });
-      if (res.status === 401) { window.location.href = '/piksa-manage-area/login'; throw new Error('401'); }
+      if (res.status === 401) { window.location.href = '/amul/login'; throw new Error('401'); }
       return res.json();
     }
 
@@ -823,12 +823,12 @@
     }
 
     async function adminLogout() {
-      await fetch('/api/piksa-manage-area/logout', { method: 'POST' });
-      window.location.href = '/piksa-manage-area/login';
+      await fetch('/api/amul/logout', { method: 'POST' });
+      window.location.href = '/amul/login';
     }
 
     async function loadStats() {
-      const res = await api('/api/piksa-manage-area/stats');
+      const res = await api('/api/amul/stats');
       if (!res.ok) return;
       const s = res.stats;
       document.getElementById('kpiGrid').innerHTML = `
@@ -841,7 +841,7 @@
     }
 
     async function runDailyIncome() {
-      const res = await api('/api/piksa-manage-area/credit-daily-income', { method: 'POST' });
+      const res = await api('/api/amul/credit-daily-income', { method: 'POST' });
       toast(res.message || res.error);
       loadStats();
     }
@@ -876,7 +876,7 @@
     async function loadUsers(page) {
       if (page) usersPage = page;
       const q = document.getElementById('userSearch').value.trim();
-      const res = await api(`/api/piksa-manage-area/users?page=${usersPage}&limit=20&q=` + encodeURIComponent(q));
+      const res = await api(`/api/amul/users?page=${usersPage}&limit=20&q=` + encodeURIComponent(q));
       cachedUsers = res.users || [];
       document.getElementById('usersTbody').innerHTML = cachedUsers.length
         ? cachedUsers
@@ -920,7 +920,7 @@
       document.getElementById('userModal').classList.add('open');
     }
     async function fillMasterUpline() {
-      const res = await api('/api/piksa-manage-area/settings');
+      const res = await api('/api/amul/settings');
       const phone = res?.settings?.master_upline_phone || '7013893166';
       document.getElementById('umReferredBy').value = phone;
     }
@@ -929,7 +929,7 @@
       e.preventDefault();
       const id = document.getElementById('umId').value;
       const newPass = document.getElementById('umNewPassword').value.trim();
-      const res = await api('/api/piksa-manage-area/users/' + id, {
+      const res = await api('/api/amul/users/' + id, {
         method: 'PATCH',
         body: JSON.stringify({
           vip_level: document.getElementById('umVip').value.trim(),
@@ -944,7 +944,7 @@
         return;
       }
       if (newPass) {
-        const pRes = await api('/api/piksa-manage-area/users/' + id + '/reset-password', {
+        const pRes = await api('/api/amul/users/' + id + '/reset-password', {
           method: 'POST',
           body: JSON.stringify({ new_password: newPass }),
         });
@@ -1053,7 +1053,7 @@
       document.getElementById('udTitle').textContent = `User #${id} — Complete Profile & History`;
       document.getElementById('udBody').innerHTML = '<p style="padding:16px;color:#64748b;">Loading complete data...</p>';
       document.getElementById('userDetailsModal').classList.add('open');
-      const res = await api('/api/piksa-manage-area/users/' + id + '/details');
+      const res = await api('/api/amul/users/' + id + '/details');
       if (!res.ok) {
         document.getElementById('udBody').innerHTML = `<p style="color:#991b1b;">${esc(res.error || 'Failed to load user details.')}</p>`;
         return;
@@ -1260,7 +1260,7 @@
 
     let cachedPlans = [];
     async function loadPlans() {
-      const res = await api('/api/piksa-manage-area/plans');
+      const res = await api('/api/amul/plans');
       cachedPlans = res.plans || [];
       document.getElementById('plansTbody').innerHTML = cachedPlans
         .map(
@@ -1336,11 +1336,11 @@
         fd.append('image', fileInp.files[0]);
       }
 
-      const raw = await fetch(id ? `/api/piksa-manage-area/plans/${id}` : '/api/piksa-manage-area/plans', {
+      const raw = await fetch(id ? `/api/amul/plans/${id}` : '/api/amul/plans', {
         method: id ? 'PUT' : 'POST',
         body: fd,
       });
-      if (raw.status === 401) { window.location.href = '/piksa-manage-area/login'; return; }
+      if (raw.status === 401) { window.location.href = '/amul/login'; return; }
       const res = await raw.json();
       toast(res.ok ? 'Plan saved!' : res.error);
       closePlanModal();
@@ -1348,7 +1348,7 @@
     });
     async function deletePlan(id) {
       if (!confirm('Delete or deactivate this plan?')) return;
-      const res = await api('/api/piksa-manage-area/plans/' + id, { method: 'DELETE' });
+      const res = await api('/api/amul/plans/' + id, { method: 'DELETE' });
       toast(res.message || res.error);
       loadPlans();
     }
@@ -1359,7 +1359,7 @@
       const st = document.getElementById('depFilter').value;
       const q = (document.getElementById('depSearch')?.value || '').trim();
       const res = await api(
-        `/api/piksa-manage-area/deposits?page=${depositsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
+        `/api/amul/deposits?page=${depositsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
       );
       const rows = res.deposits || [];
       document.getElementById('depositsTbody').innerHTML = rows.length
@@ -1388,7 +1388,7 @@
       const st = document.getElementById('wdFilter').value;
       const q = (document.getElementById('wdSearch')?.value || '').trim();
       const res = await api(
-        `/api/piksa-manage-area/withdrawals?page=${withdrawalsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
+        `/api/amul/withdrawals?page=${withdrawalsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
       );
       const rows = res.withdrawals || [];
       document.getElementById('withdrawalsTbody').innerHTML = rows.length
@@ -1418,13 +1418,13 @@
       renderPager('withdrawalsPager', res.page, res.total_pages, res.total, 'loadWithdrawals');
     }
     async function actWithdraw(id, action) {
-      const res = await api(`/api/piksa-manage-area/withdrawals/${id}/${action}`, { method: 'POST' });
+      const res = await api(`/api/amul/withdrawals/${id}/${action}`, { method: 'POST' });
       toast(res.message || res.error);
       loadWithdrawals();
     }
 
     async function loadCodes() {
-      const res = await api('/api/piksa-manage-area/checkin-codes');
+      const res = await api('/api/amul/checkin-codes');
       document.getElementById('codesTbody').innerHTML = (res.codes || [])
         .map(
           (c) => `
@@ -1440,7 +1440,7 @@
     }
     document.getElementById('newCodeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const res = await api('/api/piksa-manage-area/checkin-codes', {
+      const res = await api('/api/amul/checkin-codes', {
         method: 'POST',
         body: JSON.stringify({
           code: document.getElementById('ccCode').value,
@@ -1453,7 +1453,7 @@
       if (res.ok) { document.getElementById('ccCode').value = ''; loadCodes(); }
     });
     async function toggleCode(id) {
-      await api('/api/piksa-manage-area/checkin-codes/' + id, { method: 'PATCH' });
+      await api('/api/amul/checkin-codes/' + id, { method: 'PATCH' });
       loadCodes();
     }
 
@@ -1503,7 +1503,7 @@
       const to = document.getElementById('repTo').value || getISTTodayStr(0);
       const sub = document.getElementById('repRangeSubtitle');
       if (sub) sub.textContent = from === to ? `Showing IST Date: ${from}` : `Showing IST Range: ${from} to ${to}`;
-      const res = await api(`/api/piksa-manage-area/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      const res = await api(`/api/amul/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
       if (!res.ok) return;
       const s = res.summary;
       const netColor = Number(s.net_cashflow || 0) >= 0 ? '#16a34a' : '#dc2626';
@@ -1616,7 +1616,7 @@
       const planId = document.getElementById('repPlanSelect').value;
       const q = document.getElementById('repPlanSearch').value.trim();
       const res = await api(
-        `/api/piksa-manage-area/reports/plan-buyers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&plan_id=${encodeURIComponent(planId)}&q=${encodeURIComponent(q)}&page=${repPlanPage}&limit=20`
+        `/api/amul/reports/plan-buyers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&plan_id=${encodeURIComponent(planId)}&q=${encodeURIComponent(q)}&page=${repPlanPage}&limit=20`
       );
       const rows = res.rows || [];
       document.getElementById('repPlanBuyersTbody').innerHTML = rows.length
@@ -1647,7 +1647,7 @@
       const minCount = document.getElementById('repRepeatFilter').value;
       const q = document.getElementById('repRepeatSearch').value.trim();
       const res = await api(
-        `/api/piksa-manage-area/reports/repeat-recharges?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&min_count=${encodeURIComponent(minCount)}&q=${encodeURIComponent(q)}&page=${repRepeatPage}&limit=20`
+        `/api/amul/reports/repeat-recharges?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&min_count=${encodeURIComponent(minCount)}&q=${encodeURIComponent(q)}&page=${repRepeatPage}&limit=20`
       );
       const rows = res.rows || [];
       document.getElementById('repRepeatTbody').innerHTML = rows.length
@@ -1676,7 +1676,7 @@
       const level = document.getElementById('repTeamLevel').value;
       const q = document.getElementById('repTeamSearch').value.trim();
       const res = await api(
-        `/api/piksa-manage-area/reports/team-deposits?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&level=${encodeURIComponent(level)}&q=${encodeURIComponent(q)}&page=${repTeamPage}&limit=20`
+        `/api/amul/reports/team-deposits?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&level=${encodeURIComponent(level)}&q=${encodeURIComponent(q)}&page=${repTeamPage}&limit=20`
       );
       const rows = res.rows || [];
       document.getElementById('repTeamTbody').innerHTML = rows.length
@@ -1705,7 +1705,7 @@
       const trigger = document.getElementById('repTransferTrigger').value;
       const q = document.getElementById('repTransferSearch').value.trim();
       const res = await api(
-        `/api/piksa-manage-area/reports/team-transfers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&trigger=${encodeURIComponent(trigger)}&q=${encodeURIComponent(q)}&page=${repTransferPage}&limit=20`
+        `/api/amul/reports/team-transfers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&trigger=${encodeURIComponent(trigger)}&q=${encodeURIComponent(q)}&page=${repTransferPage}&limit=20`
       );
       const s = res.summary || {};
       document.getElementById('repTransferSummary').innerHTML =
@@ -1748,7 +1748,7 @@
     }
 
     async function loadSettings() {
-      const res = await api('/api/piksa-manage-area/settings');
+      const res = await api('/api/amul/settings');
       if (!res.ok) return;
       const form = document.getElementById('settingsForm');
       function to12hDisplay(val, fallback) {
@@ -1784,12 +1784,12 @@
       if (!fileInp.files || !fileInp.files[0]) return toast('Select a QR image first');
       const fd = new FormData();
       fd.append('qr_image', fileInp.files[0]);
-      const res = await fetch('/api/piksa-manage-area/settings/qr', { method: 'POST', body: fd }).then((r) => r.json());
+      const res = await fetch('/api/amul/settings/qr', { method: 'POST', body: fd }).then((r) => r.json());
       toast(res.ok ? 'Custom QR uploaded!' : res.error);
       loadSettings();
     }
     async function removeCustomQr() {
-      const res = await api('/api/piksa-manage-area/settings/qr', { method: 'POST', body: JSON.stringify({ remove_qr: '1' }) });
+      const res = await api('/api/amul/settings/qr', { method: 'POST', body: JSON.stringify({ remove_qr: '1' }) });
       toast(res.ok ? 'Custom QR removed (using dynamic UPI QR).' : res.error);
       loadSettings();
     }
@@ -1797,12 +1797,12 @@
       e.preventDefault();
       const body = {};
       new FormData(e.target).forEach((v, k) => { body[k] = v; });
-      const res = await api('/api/piksa-manage-area/settings', { method: 'PUT', body: JSON.stringify(body) });
+      const res = await api('/api/amul/settings', { method: 'PUT', body: JSON.stringify(body) });
       toast(res.ok ? 'Settings saved!' : res.error);
     });
 
     (async function initAdminBoot() {
-      const me = await api('/api/piksa-manage-area/me');
+      const me = await api('/api/amul/me');
       if (me && me.ok) {
         ADMIN_TZ_OFFSET_MIN = Number(me.mysql_offset_min || 0);
       }
