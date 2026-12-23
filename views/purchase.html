@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Income Details | AMUL</title>
+  <link rel="icon" href="/assets/img/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .app-shell { background: #f2f3f7; }
+    .wrap { padding: 14px; }
+    .stats-bar {
+      background: #fff; border-radius: 12px; padding: 14px 8px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 14px;
+    }
+    @media (max-width: 390px) {
+      .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+    .st-val { font-size: 14px; font-weight: 700; color: #111827; }
+    .st-lbl { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .explore-btn {
+      margin-top: 14px; background: linear-gradient(135deg, #8F1520, #C81E2B); color: #fff; border: 0;
+      border-radius: 10px; padding: 10px 24px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .plan-item {
+      background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px;
+      border: 1px solid #e5e7eb;
+    }
+    .plan-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .plan-item-title { font-weight: 700; font-size: 14px; color: #1e1b4b; }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      background: #dcfce7; color: #166534;
+    }
+    .status-pill.completed { background: #e2e8f0; color: #475569; }
+    .plan-item-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 12.5px; color: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-header">
+      <a class="back-btn" href="/app/mine"><i class="fa-solid fa-chevron-left"></i></a>
+      <span>Income Details</span>
+    </div>
+
+    <div class="wrap">
+      <div class="stats-bar">
+        <div>
+          <div class="st-val" id="totalPlans">0</div>
+          <div class="st-lbl">Total Plans</div>
+        </div>
+        <div>
+          <div class="st-val" style="color:#2e7d32;" id="activePlans">0</div>
+          <div class="st-lbl">Active</div>
+        </div>
+        <div>
+          <div class="st-val" style="color:#C81E2B;" id="investedAmt">₹0.00</div>
+          <div class="st-lbl">Invested</div>
+        </div>
+        <div>
+          <div class="st-val" style="color:#2e7d32;" id="dailyInc">₹0.00</div>
+          <div class="st-lbl">Daily Income</div>
+        </div>
+      </div>
+
+      <div id="plansList"></div>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('mine');
+
+    function applyPurchaseData(res) {
+      if (!res || !res.stats) return;
+      document.getElementById('totalPlans').textContent = res.stats.total_plans;
+      document.getElementById('activePlans').textContent = res.stats.active_plans;
+      document.getElementById('investedAmt').textContent = Gritzo.formatINR(res.stats.invested);
+      document.getElementById('dailyInc').textContent = Gritzo.formatINR(res.stats.daily_income);
+
+      const list = document.getElementById('plansList');
+      if (!res.plans || res.plans.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-solid fa-box-open"></i>
+            <div>No active plans yet.</div>
+            <button class="explore-btn" onclick="location.href='/app/home'">Explore Products</button>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = res.plans
+        .map(
+          (p) => `
+        <div class="plan-item">
+          <div class="plan-item-head">
+            <span class="plan-item-title">${p.plan_title}</span>
+            <span class="status-pill ${p.status}">${p.status.toUpperCase()}</span>
+          </div>
+          <div class="plan-item-grid">
+            <div>Invested: <strong>${Gritzo.formatINR(p.amount)}</strong></div>
+            <div>Daily: <strong style="color:#2e7d32;">${Gritzo.formatINR(p.daily_income)}</strong></div>
+            <div>Progress: <strong>${p.days_credited}/${p.cycle_days} days</strong></div>
+            <div>Earned: <strong style="color:#C81E2B;">${Gritzo.formatINR(p.total_earned)}</strong></div>
+          </div>
+        </div>`
+        )
+        .join('');
+    }
+
+    if (window.__PAGE_DATA__) {
+      applyPurchaseData(window.__PAGE_DATA__);
+      window.__PAGE_DATA__ = null;
+    } else {
+      Gritzo.api('/api/purchase').then((res) => { if (res.ok) applyPurchaseData(res); });
+    }
+  </script>
+</body>
+</html>

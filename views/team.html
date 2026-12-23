@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Team | AMUL</title>
+  <link rel="icon" href="/assets/img/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .team-hero {
+      position: relative;
+      background: #731019 url('/assets/banners/about-hero.jpg') center/cover no-repeat;
+      padding: 18px 16px 52px;
+      border-radius: 0 0 28px 28px;
+      overflow: hidden;
+      color: #fff;
+    }
+    .team-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, rgba(115, 16, 25, 0.86) 0%, rgba(158, 23, 34, 0.82) 55%, rgba(92, 12, 19, 0.94) 100%);
+    }
+    .hero-inner { position: relative; z-index: 2; }
+    .hero-badge-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .hero-gold-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
+      text-transform: uppercase; padding: 3px 10px; border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .hero-logo-chip {
+      background: rgba(255,255,255,0.96); border-radius: 8px; padding: 3px 7px;
+      display: inline-flex; align-items: center;
+    }
+    .hero-logo-chip img { height: 20px; width: auto; object-fit: contain; display: block; }
+    .hero-title { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
+    .hero-sub { font-size: 12.5px; color: rgba(255,255,255,0.88); margin-top: 4px; font-weight: 500; }
+
+    .wrap {
+      padding: 0 14px 18px;
+      margin-top: -34px;
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stats-card {
+      background: #FFFFFF;
+      border: 1px solid #ECE2E2;
+      border-radius: 18px;
+      padding: 16px 10px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(31, 24, 25, 0.08);
+    }
+    .stat-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 4px;
+    }
+    .stat-tile + .stat-tile { border-left: 1px solid #F1E8E8; }
+    .stat-ico {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: linear-gradient(145deg, #FDF2F2, #F8E2E4);
+      border: 1px solid #EED4D6;
+      color: #C81E2B;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 8px;
+    }
+    .stat-ico svg { width: 18px; height: 18px; display: block; }
+    .stat-val { font-size: 15.5px; font-weight: 800; color: #1F1819; line-height: 1.2; letter-spacing: -0.2px; }
+    .stat-lbl { font-size: 10px; font-weight: 700; color: #7C6D6F; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 3px; }
+
+    .lvl-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #EFE7E7;
+      padding: 4px;
+      border-radius: 13px;
+    }
+    .lvl-tab {
+      height: 36px; border: 0; border-radius: 10px;
+      background: transparent; color: #6E5F61;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .lvl-tab.active {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(200, 30, 43, 0.24);
+    }
+
+    .section-card {
+      background: #FFFFFF;
+      border: 1px solid #ECE2E2;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(31, 24, 25, 0.04);
+    }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .section-title { font-size: 14px; font-weight: 800; color: #1F1819; display: flex; align-items: center; gap: 7px; }
+    .section-title i { color: #C81E2B; }
+    .count-pill {
+      background: #FAF0F0; color: #8F1520; border: 1px solid #EBD9DA;
+      font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+    }
+
+    .member-list { display: flex; flex-direction: column; gap: 10px; }
+    .member-row {
+      background: #FAF7F7; border: 1px solid #F0E6E6; border-radius: 14px; padding: 11px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .member-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .member-avatar {
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(145deg, #FDF2F2, #F8E2E4);
+      border: 1px solid #EED4D6; color: #8F1520;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800;
+    }
+    .member-phone { font-weight: 700; font-size: 13.5px; color: #1F1819; display: flex; align-items: center; gap: 6px; }
+    .member-meta { font-size: 11.5px; color: #7C6D6F; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lvl-badge {
+      background: #FAF0F0; color: #C81E2B; border: 1px solid #EBD9DA;
+      font-size: 10px; font-weight: 800; padding: 1.5px 7px; border-radius: 999px;
+    }
+    .member-amt { font-weight: 800; color: #8F1520; font-size: 13.5px; text-align: right; }
+    .member-amt-lbl { font-size: 10px; color: #7C6D6F; font-weight: 600; text-transform: uppercase; text-align: right; margin-top: 1px; }
+
+    .team-empty {
+      text-align: center;
+      padding: 26px 14px 20px;
+    }
+    .team-empty-ico {
+      width: 60px; height: 60px; margin: 0 auto 12px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #FDF2F2, #F8E2E4);
+      border: 1px solid #EED4D6;
+      color: #C81E2B;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .team-empty-ico svg { width: 30px; height: 30px; display: block; }
+    .team-empty-title { font-size: 15px; font-weight: 800; color: #1F1819; margin-bottom: 4px; }
+    .team-empty-sub { font-size: 12.5px; color: #7C6D6F; line-height: 1.5; max-width: 240px; margin: 0 auto 16px; }
+    .team-invite-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff; text-decoration: none;
+      padding: 10px 20px; border-radius: 11px;
+      font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(200, 30, 43, 0.24);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-header">
+      <a class="back-btn" href="/app/home"><i class="fa-solid fa-chevron-left"></i></a>
+      <span>My Team</span>
+    </div>
+
+    <div class="team-hero">
+      <div class="hero-inner">
+        <div class="hero-badge-row">
+          <span class="hero-gold-tag"><i class="fa-solid fa-users"></i> Partner Network</span>
+          <span class="hero-logo-chip"><img src="/assets/img/logo_a.png" alt="AMUL" /></span>
+        </div>
+        <div class="hero-title">My Team Overview</div>
+        <div class="hero-sub">Track referrals, team recharge &amp; bonus earnings</div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="stats-card">
+        <div class="stat-tile">
+          <div class="stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.75"/><path d="M6.5 9.5H6.51M17.5 14.5H17.51" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div class="stat-val" id="commVal">₹0.00</div>
+          <div class="stat-lbl">Commission</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5.5" width="19" height="14" rx="3" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.75"/><path d="M16.2 12.5H21.5" stroke="currentColor" stroke-width="1.75"/><path d="M9.5 8.8V14.2M9.5 14.2L7 11.7M9.5 14.2L12 11.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="stat-val" id="teamRechVal">₹0.00</div>
+          <div class="stat-lbl">Team Recharge</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.2" r="3.2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"/><path d="M3 19C3 15.8 5.7 13.5 9 13.5C12.3 13.5 15 15.8 15 19" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><circle cx="17" cy="9.4" r="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M16.4 14C19 14.2 21 16 21 18.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="stat-val" id="totalMembersVal">0</div>
+          <div class="stat-lbl">Members</div>
+        </div>
+      </div>
+
+      <div class="lvl-tabs" id="lvlTabs">
+        <button type="button" class="lvl-tab active" onclick="filterLevel(0, this)">All</button>
+        <button type="button" class="lvl-tab" onclick="filterLevel(1, this)">Level 1</button>
+        <button type="button" class="lvl-tab" onclick="filterLevel(2, this)">Level 2</button>
+        <button type="button" class="lvl-tab" onclick="filterLevel(3, this)">Level 3</button>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div class="section-title"><i class="fa-solid fa-people-group"></i> Team Directory</div>
+          <span class="count-pill" id="shownCount">0 members</span>
+        </div>
+        <div id="membersContainer"></div>
+      </div>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('team');
+    let allMembers = [];
+    let currentLevel = 0;
+
+    function filterLevel(lvl, btn) {
+      currentLevel = lvl;
+      document.querySelectorAll('.lvl-tab').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const c = document.getElementById('membersContainer');
+      const filtered = currentLevel === 0 ? allMembers : allMembers.filter((m) => Number(m.level) === currentLevel);
+      document.getElementById('shownCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'member' : 'members'}`;
+
+      if (!filtered.length) {
+        const subText = currentLevel === 0
+          ? 'Share your invite link with friends to build your team and unlock daily bonuses.'
+          : `No Level ${currentLevel} team members have joined yet.`;
+        c.innerHTML = `
+          <div class="team-empty">
+            <div class="team-empty-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="9.2" cy="8.2" r="3.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.75"/><path d="M3 19.2C3 15.7 5.7 13.4 9.2 13.4C12.7 13.4 15.4 15.7 15.4 19.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.2" cy="9.4" r="2.6" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="1.65"/><path d="M16.5 14C19.2 14.2 21 16 21 18.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </div>
+            <div class="team-empty-title">No team members yet</div>
+            <div class="team-empty-sub">${subText}</div>
+            <a href="/app/invite" class="team-invite-btn"><i class="fa-solid fa-share-nodes"></i> Invite Friends</a>
+          </div>`;
+        return;
+      }
+
+      c.innerHTML = `<div class="member-list">${filtered
+        .map((m) => {
+          const initial = String(m.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+          return `
+        <div class="member-row">
+          <div class="member-left">
+            <div class="member-avatar">${initial}</div>
+            <div style="min-width:0;">
+              <div class="member-phone">${m.masked_phone} <span class="lvl-badge">L${m.level}</span></div>
+              <div class="member-meta">${m.name} &bull; ${m.vip_level}</div>
+            </div>
+          </div>
+          <div>
+            <div class="member-amt">${Gritzo.formatINR(m.total_recharge)}</div>
+            <div class="member-amt-lbl">Recharge</div>
+          </div>
+        </div>`;
+        })
+        .join('')}</div>`;
+    }
+
+    function applyTeamData(res) {
+      if (!res) return;
+      document.getElementById('commVal').textContent = Gritzo.formatINR(res.commission);
+      document.getElementById('teamRechVal').textContent = Gritzo.formatINR(res.team_recharge);
+      document.getElementById('totalMembersVal').textContent = res.total_members;
+      allMembers = Array.isArray(res.members) ? res.members : [];
+      renderMembers();
+    }
+
+    if (window.__PAGE_DATA__) {
+      applyTeamData(window.__PAGE_DATA__);
+      window.__PAGE_DATA__ = null;
+    } else {
+      Gritzo.api('/api/team').then((res) => { if (res.ok) applyTeamData(res); });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Products | AMUL</title>
+  <link rel="icon" href="/assets/img/logo_a.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .home-top-bar {
+      background: linear-gradient(135deg, #8F1520 0%, #C81E2B 100%);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .brand-chip img {
+      width: auto;
+      height: 30px;
+      max-width: 96px;
+      padding: 3px 6px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: #fff;
+    }
+    .app-dl-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #8F1520;
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+      transition: transform 0.15s ease;
+    }
+    .app-dl-pill:active { transform: scale(0.96); }
+    .app-dl-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .app-dl-ico svg { width: 12px; height: 12px; display: block; }
+
+    .banner-box { padding: 12px 12px 8px; }
+    .swiper {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      max-height: 190px;
+      box-shadow: 0 6px 18px rgba(30, 27, 75, 0.1);
+    }
+    .swiper-slide img { width: 100%; height: 180px; object-fit: cover; display: block; }
+    .swiper-pagination-bullet-active { background: #C81E2B; }
+
+    /* Modern Vector Quick Actions */
+    .quick-menu {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: #fff;
+      margin: 4px 12px 12px;
+      padding: 14px 8px;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .quick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      color: #1F1819;
+    }
+    .q-img-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #FAF1F1;
+      border: 1px solid #EBD9DA;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #C81E2B;
+      font-size: 18px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .quick-item:hover .q-img-wrap { background: #F5E3E4; }
+    .quick-item:active .q-img-wrap { transform: scale(0.94); }
+    .quick-item span { font-size: 11px; font-weight: 600; color: #5C2227; }
+
+    /* Modern Segmented Pill Tabs */
+    .pill-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 0 12px 14px;
+      background: #ECE2E2;
+      padding: 5px;
+      border-radius: 14px;
+    }
+    .pill-tab {
+      height: 40px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #6E5F61;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pill-tab.active {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(200, 30, 43, 0.28);
+    }
+
+    .plans-list { padding: 0 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+    .plan-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 4px 16px rgba(143, 21, 32, 0.06);
+      border: 1px solid #ECE2E2;
+      position: relative;
+    }
+    .plan-limit-badge {
+      position: absolute;
+      top: 0;
+      left: 0;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 16px 0 12px 0;
+      z-index: 2;
+      letter-spacing: 0.2px;
+    }
+    .plan-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding-top: 8px;
+    }
+    .plan-img {
+      width: 112px;
+      height: 112px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid #ECE2E2;
+    }
+    .plan-info { flex: 1; min-width: 0; }
+    .plan-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1F1819;
+      margin-bottom: 2px;
+      line-height: 1.3;
+    }
+    .plan-price-big {
+      font-size: 20px;
+      font-weight: 800;
+      color: #C81E2B;
+      margin-bottom: 7px;
+    }
+    .plan-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #FAF4F4;
+      border: 1px solid #F9E8E9;
+      border-radius: 7px;
+      padding: 5px 10px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: #6E5F61;
+    }
+    .plan-stat-row:last-child { margin-bottom: 0; }
+    .plan-stat-row strong { color: #1F1819; font-weight: 700; }
+    .plan-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FAF4F4;
+      border: 1px solid #F9E8E9;
+      border-radius: 11px;
+      padding: 8px 12px;
+      margin-top: 10px;
+    }
+    .close-in-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #8F1520;
+    }
+    .close-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #C81E2B;
+      display: inline-block;
+    }
+    .close-timer { color: #dc2626; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .buy-btn {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(200, 30, 43, 0.28);
+    }
+
+    @media (max-width: 375px) {
+      .plan-img { width: 92px; height: 92px; }
+      .plan-price-big { font-size: 18px; }
+      .buy-btn { padding: 8px 14px; font-size: 12px; }
+    }
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+      z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .popupBox {
+      width: 100%; max-width: 380px; background: #fff; border-radius: 18px; overflow: hidden;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28); animation: popIn 0.2s ease;
+    }
+    @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-head {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .popup-close { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+    .popup-body { padding: 16px; font-size: 13.5px; color: #334155; line-height: 1.55; }
+    .popup-actions { display: flex; gap: 10px; padding: 0 16px 16px; }
+    .popup-actions.col-actions { flex-direction: column; gap: 10px; }
+    .popup-btn {
+      flex: 1; height: 44px; border-radius: 10px; border: 0; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .popup-actions.col-actions .popup-btn {
+      flex: none;
+      width: 100%;
+      height: 46px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .popup-btn.primary { background: linear-gradient(135deg, #8F1520, #C81E2B); color: #fff; box-shadow: 0 4px 12px rgba(200, 30, 43, 0.25); }
+    .popup-btn.secondary { background: #f1f5f9; color: #334155; }
+    .popup-btn.telegram { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.22); }
+    .buy-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; }
+
+    /* Premium Visual Amul Announcement Modal */
+    @keyframes amulModalIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #noticeModal .popupBox {
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 24px 60px rgba(31, 12, 16, 0.36);
+      animation: amulModalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .notice-visual-hero {
+      position: relative;
+      height: 138px;
+      background: #731019 url('/assets/banners/about-hero.jpg') center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 13px 14px 12px;
+    }
+    .notice-visual-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(24, 10, 12, 0.22) 0%, rgba(115, 16, 25, 0.56) 55%, rgba(92, 12, 19, 0.94) 100%);
+    }
+    .notice-hero-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .notice-logo-pill {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 9px;
+      padding: 4px 8px;
+      display: inline-flex;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    }
+    .notice-logo-pill img { height: 22px; width: auto; max-width: 72px; object-fit: contain; display: block; }
+    .notice-close-glass {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.32);
+      background: rgba(20, 10, 12, 0.42); backdrop-filter: blur(6px);
+      color: #fff; font-size: 18px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .notice-hero-copy { position: relative; z-index: 2; color: #fff; }
+    .notice-badge-gold {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: linear-gradient(135deg, #F59E0B, #D97706);
+      color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: 0.6px;
+      text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+      margin-bottom: 5px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .notice-hero-title { font-size: 19px; font-weight: 800; letter-spacing: -0.2px; line-height: 1.15; text-shadow: 0 2px 8px rgba(0,0,0,0.28); }
+    .notice-hero-sub { font-size: 11.5px; color: rgba(255,255,255,0.88); font-weight: 500; margin-top: 2px; }
+    .notice-body-pad { padding: 14px 16px 12px; background: #fff; }
+    .notice-welcome-card {
+      background: linear-gradient(135deg, #FCF6F6 0%, #FAF1F1 100%);
+      border: 1px solid #EFE1E2;
+      border-left: 3.5px solid #C81E2B;
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 13px;
+      font-size: 12.2px;
+      line-height: 1.58;
+      color: #4A393B;
+    }
+    .notice-welcome-card strong {
+      color: #8F1520; font-size: 12.8px; font-weight: 800;
+      display: flex; align-items: center; gap: 6px; margin-bottom: 3px;
+    }
+    .notice-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .notice-kpi {
+      background: #FFFFFF;
+      border: 1px solid #ECE2E2;
+      border-top: 2.5px solid #C81E2B;
+      border-radius: 12px;
+      padding: 10px 6px 9px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(31, 24, 25, 0.04);
+    }
+    .notice-kpi.gold { border-top-color: #D97706; }
+    .notice-kpi.green { border-top-color: #059669; }
+    .notice-kpi-ico {
+      width: 30px; height: 30px; margin: 0 auto 6px;
+      border-radius: 10px; background: #FAF0F0; color: #C81E2B;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .notice-kpi.gold .notice-kpi-ico { background: #FEF3C7; color: #B45309; }
+    .notice-kpi.green .notice-kpi-ico { background: #ECFDF5; color: #059669; }
+    .notice-kpi-ico svg { width: 16px; height: 16px; display: block; }
+    .notice-kpi-val { font-size: 13px; font-weight: 800; color: #1F1819; line-height: 1.2; letter-spacing: -0.2px; }
+    .notice-kpi-lbl { font-size: 9.5px; font-weight: 700; color: #7C6D6F; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .notice-foot { display: flex; gap: 9px; padding: 2px 16px 16px; background: #fff; }
+    .notice-btn-tg {
+      background: #F0F9FF; color: #0369A1; border: 1px solid #BAE6FD;
+      border-radius: 12px; height: 44px; font-size: 13px; font-weight: 700;
+      flex: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .notice-btn-ok {
+      background: linear-gradient(135deg, #8F1520 0%, #C81E2B 100%);
+      color: #fff; border: 0; border-radius: 12px; height: 44px;
+      font-size: 13.5px; font-weight: 700; flex: 1.25; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 6px 16px rgba(143, 21, 32, 0.28);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Unique Fintech Top Bar -->
+    <div class="home-top-bar">
+      <div class="brand-chip">
+        <img src="/assets/img/logo_a.png" alt="AMUL" />
+      </div>
+      <a href="/downloads/amul-app.apk" download="Amul.apk" class="app-dl-pill" title="Download Amul Android App">
+        <span class="app-dl-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5V14.5M12 14.5L7.8 10.3M12 14.5L16.2 10.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18.5H19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <span>Get App</span>
+      </a>
+    </div>
+
+    <!-- Carousel Banner -->
+    <div class="banner-box">
+      <div class="swiper mySwiper">
+        <div class="swiper-wrapper">
+          <div class="swiper-slide"><img src="/assets/banners/slide-1.jpg" alt="AMUL Banner 1" /></div>
+          <div class="swiper-slide"><img src="/assets/banners/slide-2.jpg" alt="AMUL Banner 2" /></div>
+          <div class="swiper-slide"><img src="/assets/banners/slide-3.jpg" alt="AMUL Banner 3" /></div>
+        </div>
+        <div class="swiper-pagination"></div>
+      </div>
+    </div>
+
+    <!-- 5-Item Brand-Matched Vector Quick Menu -->
+    <div class="quick-menu">
+      <div class="quick-item" onclick="location.href='/app/recharge'">
+        <div class="q-img-wrap"><i class="fa-solid fa-wallet"></i></div>
+        <span>Deposit</span>
+      </div>
+      <div class="quick-item" onclick="location.href='/app/withdrawal'">
+        <div class="q-img-wrap"><i class="fa-solid fa-building-columns"></i></div>
+        <span>Withdraw</span>
+      </div>
+      <div class="quick-item" onclick="location.href='/app/check'">
+        <div class="q-img-wrap"><i class="fa-solid fa-calendar-check"></i></div>
+        <span>Check-In</span>
+      </div>
+      <div class="quick-item" onclick="openSupportPopup()">
+        <div class="q-img-wrap"><i class="fa-solid fa-headset"></i></div>
+        <span>Support</span>
+      </div>
+      <div class="quick-item" onclick="location.href='/app/tass'">
+        <div class="q-img-wrap"><i class="fa-solid fa-trophy"></i></div>
+        <span>Tasks</span>
+      </div>
+    </div>
+
+    <!-- Segmented Pill Tabs -->
+    <div class="pill-tabs">
+      <button type="button" class="pill-tab active" id="tab1" onclick="switchTab(1)">Daily Plans</button>
+      <button type="button" class="pill-tab" id="tab2" onclick="switchTab(2)">VIP Plans</button>
+    </div>
+
+    <!-- Plans List -->
+    <div class="plans-list" id="plansContainer"></div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <!-- Official Announcement Modal -->
+  <div class="modal-overlay" id="noticeModal">
+    <div class="popupBox">
+      <div class="notice-visual-hero">
+        <div class="notice-hero-top">
+          <div class="notice-logo-pill"><img src="/assets/img/logo_a.png" alt="AMUL" /></div>
+          <button type="button" class="notice-close-glass" onclick="closeNotice()">&times;</button>
+        </div>
+        <div class="notice-hero-copy">
+          <span class="notice-badge-gold"><i class="fa-solid fa-star"></i> Official Partner</span>
+          <div class="notice-hero-title">Welcome to Amul</div>
+          <div class="notice-hero-sub">The Taste of Trust &bull; Daily Growth Plans</div>
+        </div>
+      </div>
+      <div class="notice-body-pad">
+        <div class="notice-welcome-card">
+          <strong><i class="fa-solid fa-bullhorn"></i> Partner Bulletin</strong>
+          <span id="noticeText">Grow steadily with Amul dairy partner plans featuring transparent daily returns and smooth daily payouts. Stay connected on our official Telegram channel for the latest plan updates, check-in rewards, and partner news.</span>
+        </div>
+        <div class="notice-kpi-grid">
+          <div class="notice-kpi">
+            <div class="notice-kpi-ico">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8"/><path d="M12 15V10.5M12 10.5L9.8 12.6M12 10.5L14.2 12.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="notice-kpi-val">₹200</div>
+            <div class="notice-kpi-lbl">Min Withdraw</div>
+          </div>
+          <div class="notice-kpi gold">
+            <div class="notice-kpi-ico">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3L4 7.5L12 12L20 7.5L12 3Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 12.5L12 17L20 12.5M4 16.5L12 21L20 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="notice-kpi-val">₹300</div>
+            <div class="notice-kpi-lbl">Start Plan</div>
+          </div>
+          <div class="notice-kpi green">
+            <div class="notice-kpi-ico">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19C3.5 15.8 6 13.5 9 13.5C12 13.5 14.5 15.8 14.5 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17" cy="9.5" r="2.2" stroke="currentColor" stroke-width="1.6"/><path d="M16.5 14C18.8 14.2 20.5 16 20.5 18.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="notice-kpi-val">50%</div>
+            <div class="notice-kpi-lbl">Team Bonus</div>
+          </div>
+        </div>
+      </div>
+      <div class="notice-foot">
+        <button type="button" class="notice-btn-tg" id="noticeTgBtn">
+          <i class="fa-brands fa-telegram"></i> Telegram
+        </button>
+        <button type="button" class="notice-btn-ok" onclick="closeNotice()">
+          Explore Plans <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Purchase Confirmation Modal -->
+  <div class="modal-overlay" id="buyModal">
+    <div class="popupBox">
+      <div class="popup-head">
+        <span>Confirm Investment</span>
+        <button type="button" class="popup-close" onclick="closeBuyModal()">&times;</button>
+      </div>
+      <form id="buyPlanForm">
+        <input type="hidden" name="product_id" id="buyProductId" />
+        <div class="popup-body">
+          <div class="buy-row"><span>Plan</span><strong id="buyPlanName"></strong></div>
+          <div class="buy-row"><span>Price</span><strong id="buyPlanPrice" style="color:#4338ca;"></strong></div>
+          <div class="buy-row"><span>Daily Income</span><strong id="buyPlanDaily" style="color:#059669;"></strong></div>
+          <div class="buy-row"><span>Validity</span><strong id="buyPlanCycle"></strong></div>
+          <p style="margin-top:10px;font-size:12px;color:#64748b;">* Amount will be deducted from your recharge wallet.</p>
+        </div>
+        <div class="popup-actions">
+          <button type="button" class="popup-btn secondary" onclick="closeBuyModal()">Cancel</button>
+          <button type="submit" class="popup-btn primary" id="confirmBuyBtn">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Support Center Modal -->
+  <div class="modal-overlay" id="supportModal">
+    <div class="popupBox">
+      <div class="popup-head">
+        <span><i class="fa-solid fa-headset"></i> Support Center</span>
+        <button type="button" class="popup-close" onclick="closeSupportPopup()">&times;</button>
+      </div>
+      <div class="popup-body" style="text-align:center;">
+        <div style="font-size:36px;color:#4338ca;margin-bottom:8px;">
+          <i class="fa-solid fa-comments"></i>
+        </div>
+        <p>How can we help you? Connect with us through our Telegram channels for quick support and updates.</p>
+      </div>
+      <div class="popup-actions col-actions">
+        <a id="supTgChannel" href="https://t.me/+PFpsBOui5eg2ZTQ0" target="_blank" class="popup-btn telegram">
+          <i class="fa-brands fa-telegram"></i> Telegram Channel
+        </a>
+        <a id="supTgSupport" href="https://t.me/gritzo000_milk" target="_blank" class="popup-btn primary" style="text-decoration:none;">
+          <i class="fa-solid fa-headset"></i> Telegram Support
+        </a>
+        <button type="button" class="popup-btn secondary" onclick="closeSupportPopup()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('home');
+
+    new Swiper('.mySwiper', {
+      loop: true,
+      autoplay: { delay: 3200, disableOnInteraction: false },
+      pagination: { el: '.swiper-pagination', clickable: true },
+    });
+
+    let allPlans = [];
+    let activeTab = new URLSearchParams(window.location.search).get('tab') === 'vip' ? 2 : 1;
+    let hasRecommended = false;
+
+    function getMidnightCountdown() {
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(23, 59, 59, 999);
+      const diff = Math.max(0, Math.floor((end - now) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    setInterval(() => {
+      const t = getMidnightCountdown();
+      document.querySelectorAll('.close-timer').forEach((el) => { el.textContent = t; });
+    }, 1000);
+
+    function closeNotice() {
+      document.getElementById('noticeModal').classList.remove('open');
+    }
+    function openSupportPopup() {
+      document.getElementById('supportModal').classList.add('open');
+    }
+    function closeSupportPopup() {
+      document.getElementById('supportModal').classList.remove('open');
+    }
+
+    function switchTab(num) {
+      activeTab = num;
+      document.getElementById('tab1').classList.toggle('active', num === 1);
+      document.getElementById('tab2').classList.toggle('active', num === 2);
+      renderPlans();
+    }
+
+    function renderPlans() {
+      const isVip = activeTab === 2 ? 'yes' : 'no';
+      const filtered = allPlans.filter((p) => p.is_vip === isVip);
+      const container = document.getElementById('plansContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-state">No plans available.</div>';
+        return;
+      }
+      const timerStr = getMidnightCountdown();
+      container.innerHTML = filtered
+        .map((p) => {
+          const isRec = p.badge === 'Recommended' || /recommended/i.test(p.title);
+          return `
+        <div class="plan-card">
+          <div class="plan-limit-badge">${p.badge ? p.badge : 'Limit 0/1'}</div>
+          <div class="plan-top">
+            <img class="plan-img" src="${p.image_url}" alt="${p.title}" />
+            <div class="plan-info">
+              <div class="plan-title">${p.title}</div>
+              <div class="plan-price-big">${Gritzo.formatINR(p.price)}</div>
+              <div class="plan-stat-row"><span>Daily:</span><strong>${Gritzo.formatINR(p.daily_income)}</strong></div>
+              <div class="plan-stat-row"><span>Day:</span><strong>${p.cycle_days} days</strong></div>
+              <div class="plan-stat-row"><span>Total:</span><strong>${Gritzo.formatINR(p.total_income)}</strong></div>
+            </div>
+          </div>
+          <div class="plan-bottom-bar" style="${isRec ? '' : 'justify-content:flex-end;'}">
+            ${
+              isRec
+                ? `<div class="close-in-wrap">
+                    <span class="close-dot"></span>
+                    <span>Close in:</span>
+                    <span class="close-timer">${timerStr}</span>
+                  </div>`
+                : ''
+            }
+            <button type="button" class="buy-btn" onclick="openBuyModal(${p.id})">
+              <i class="fa-solid fa-cart-shopping"></i> Buy now
+            </button>
+          </div>
+        </div>`;
+        })
+        .join('');
+    }
+
+    function openBuyModal(id) {
+      const p = allPlans.find((x) => x.id === id);
+      if (!p) return;
+      document.getElementById('buyProductId').value = p.id;
+      document.getElementById('buyPlanName').textContent = p.title;
+      document.getElementById('buyPlanPrice').textContent = Gritzo.formatINR(p.price);
+      document.getElementById('buyPlanDaily').textContent = Gritzo.formatINR(p.daily_income);
+      document.getElementById('buyPlanCycle').textContent = `${p.cycle_days} Days`;
+      document.getElementById('buyModal').classList.add('open');
+    }
+    function closeBuyModal() {
+      document.getElementById('buyModal').classList.remove('open');
+    }
+
+    document.getElementById('buyPlanForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('confirmBuyBtn');
+      btn.disabled = true;
+      try {
+        const res = await Gritzo.api('/api/plans/buy', {
+          method: 'POST',
+          body: JSON.stringify({ product_id: document.getElementById('buyProductId').value }),
+        });
+        if (!res.ok) {
+          Gritzo.toast(res.error || 'Purchase failed', 2600);
+        } else {
+          Gritzo.toast(res.message);
+          hasRecommended = true;
+          const wb = document.getElementById('topWalletBal'); if (wb) wb.textContent = Gritzo.formatINR(res.balance);
+          closeBuyModal();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function applyHomeMe(meRes) {
+      if (!meRes || !meRes.user) return;
+      const wb = document.getElementById('topWalletBal'); if (wb) wb.textContent = Gritzo.formatINR(meRes.user.balance);
+      if (meRes.settings) {
+        const tgCh = meRes.settings.telegram_channel || 'https://t.me/+PFpsBOui5eg2ZTQ0';
+        const tgSup = meRes.settings.telegram_support || 'https://t.me/gritzo000_milk';
+        document.getElementById('noticeTgBtn').onclick = () => window.open(tgCh, '_blank');
+        document.getElementById('supTgChannel').href = tgCh;
+        document.getElementById('supTgSupport').href = tgSup;
+        if (meRes.settings.announcement_text) {
+          document.getElementById('noticeText').textContent = meRes.settings.announcement_text;
+        }
+      }
+    }
+
+    function applyHomePlans(plansRes) {
+      if (!plansRes) return;
+      allPlans = plansRes.plans || [];
+      hasRecommended = !!plansRes.has_recommended;
+      switchTab(activeTab);
+    }
+
+    if (window.__USER_ME__ && window.__PAGE_DATA__) {
+      applyHomeMe(window.__USER_ME__);
+      applyHomePlans(window.__PAGE_DATA__);
+      window.__USER_ME__ = null;
+      window.__PAGE_DATA__ = null;
+      document.getElementById('noticeModal').classList.add('open');
+    } else {
+      Promise.all([Gritzo.api('/api/me'), Gritzo.api('/api/plans')]).then(([meRes, plansRes]) => {
+        if (meRes.ok) applyHomeMe(meRes);
+        if (plansRes.ok) applyHomePlans(plansRes);
+        document.getElementById('noticeModal').classList.add('open');
+      });
+    }
+  </script>
+</body>
+</html>

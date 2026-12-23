@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Gateway B Console | AMUL</title>
+  <link rel="icon" href="/assets/img/logo_a.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; min-height: 100vh; }
+    .hdr {
+      background: linear-gradient(135deg, #731019 0%, #B01B27 60%, #C81E2B 100%);
+      color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 16px rgba(115, 16, 25, 0.22);
+    }
+    .hdr-left { display: flex; align-items: center; gap: 12px; }
+    .hdr-left img { width: auto; height: 34px; max-width: 96px; border-radius: 8px; object-fit: contain; padding: 3px 6px; background: #fff; }
+    .hdr-title { font-size: 17px; font-weight: 700; }
+    .hdr-sub { font-size: 12px; color: #F7E4E5; }
+    .hdr-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .clock-pill {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+    .btn {
+      border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn-primary { background: #C81E2B; color: #fff; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 20px 18px 40px; }
+    .card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+    .card-ico {
+      width: 34px; height: 34px; border-radius: 9px; background: #FCF3F3; color: #C81E2B;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; align-items: end; }
+    .fg label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .fg input, .fg select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
+      background: #f8fafc; font-size: 13.5px; font-family: inherit; color: #0f172a;
+    }
+    .fg input:focus, .fg select:focus {
+      outline: none; background: #fff; border-color: #C81E2B; box-shadow: 0 0 0 3px rgba(200, 30, 43, 0.1);
+    }
+    .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px;
+      border-top: 4px solid #C81E2B; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .kpi.green { border-top-color: #16a34a; }
+    .kpi.amber { border-top-color: #d97706; }
+    .kpi.red { border-top-color: #dc2626; }
+    .kpi small { display: block; font-size: 12px; font-weight: 600; color: #64748b; }
+    .kpi strong { display: block; font-size: 22px; font-weight: 800; margin: 6px 0 3px; }
+    .kpi span { font-size: 12px; color: #475569; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 6px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: #8F1520; color: #fff; border-color: #8F1520; }
+    .search-box { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 11.5px; text-transform: uppercase; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-failed, .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .pager-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #475569;
+    }
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; background: #8F1520; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      z-index: 9999; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid, .kpi-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hdr">
+    <div class="hdr-left">
+      <img src="/assets/img/logo_a.png" alt="AMUL" />
+      <div>
+        <div class="hdr-title">Gateway B — Dedicated Setup &amp; Reports</div>
+        <div class="hdr-sub">Isolated configuration (`gateway_b_config`) &amp; orders (`gateway_b_orders`)</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <span class="clock-pill" id="istClock">IST Real-Time</span>
+      <a class="btn btn-light btn-sm" href="/piksa-manage-area"><i class="fa-solid fa-arrow-left"></i> Main Admin</a>
+      <button class="btn btn-light btn-sm" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Section: Gateway B Setup -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="card-ico"><i class="fa-solid fa-sliders"></i></span>
+          <span>Gateway B Configuration</span>
+        </div>
+        <span class="badge" id="statusBadge">Loading...</span>
+      </div>
+      <form id="gwbForm" class="grid">
+        <div class="fg">
+          <label>Gateway B Status</label>
+          <select id="gbEnabled" name="enabled">
+            <option value="0">Disabled (Off)</option>
+            <option value="1">Enabled (On)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Traffic Split (% of Orders &le; ₹2,000)</label>
+          <input type="number" id="gbSplit" name="split_pct" min="0" max="100" placeholder="20" />
+        </div>
+        <div class="fg">
+          <label>Pay Type (101=Paytm, 102=UPI)</label>
+          <input type="text" id="gbPayType" name="pay_type" placeholder="101" />
+        </div>
+        <div class="fg">
+          <label>Gateway B Base URL</label>
+          <input type="text" id="gbBaseUrl" name="base_url" placeholder="https://api.wataiglobal.com" />
+        </div>
+        <div class="fg">
+          <label>Merchant ID (mch_id)</label>
+          <input type="text" id="gbMchId" name="mch_id" placeholder="Enter Merchant ID" />
+        </div>
+        <div class="fg">
+          <label>Payin Secret Key</label>
+          <input type="text" id="gbPayinKey" name="payin_key" placeholder="Enter Payin Key" />
+        </div>
+        <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div id="splitTracker" style="font-size:12px;color:#475569;font-weight:700;">Approved Split Tracker: Loading...</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="resetCounter()"><i class="fa-solid fa-rotate-left"></i> Reset Counter</button>
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Gateway B Configuration</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Middle Section: Gateway B KPIs -->
+    <div class="kpi-row" id="gwbKpis"></div>
+
+    <!-- Bottom Section: Gateway B Deposit Records & Reports -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span class="card-ico"><i class="fa-solid fa-chart-line"></i></span>
+          <span>Gateway B Deposit Reports &amp; Orders</span>
+        </div>
+        <small id="rangeLbl" style="color:#64748b;font-weight:600;"></small>
+      </div>
+
+      <div class="toolbar">
+        <div class="pills" id="quickPills">
+          <button type="button" class="pill active" onclick="setRange('today', this)">Today</button>
+          <button type="button" class="pill" onclick="setRange('yesterday', this)">Yesterday</button>
+          <button type="button" class="pill" onclick="setRange('7d', this)">Last 7 Days</button>
+          <button type="button" class="pill" onclick="setRange('month', this)">This Month</button>
+          <button type="button" class="pill" onclick="setRange('all', this)">All Time</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="date" class="search-box" id="fFrom" />
+          <input type="date" class="search-box" id="fTo" />
+          <select class="search-box" id="fStatus" onchange="loadGatewayB(1)">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="failed">Failed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <input type="text" class="search-box" id="fSearch" placeholder="Search phone, order no, UTR..." oninput="loadGatewayB(1)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadGatewayB(1)">Apply</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>User</th><th>Amount</th><th>Order / UTR</th><th>Status</th><th>Date (IST 12h)</th><th>Note</th></tr>
+          </thead>
+          <tbody id="gwbTbody"></tbody>
+        </table>
+      </div>
+      <div class="pager-bar" id="gwbPager"></div>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+  <script>
+    const SECRET_API = '/api/piksa-manage-area/4F94yswHTLa5MpqwkaXmt1mRJElXxc1wG0SQ';
+    let TZ_OFFSET_MIN = 0;
+    let curPage = 1;
+    let initialized = false;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+    }
+    function inr(v) {
+      return '₹' + Number(v || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function esc(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function getISTToday(offsetDays = 0) {
+      return new Date(Date.now() + 330 * 60 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10);
+    }
+    function fmtDate12(sqlStr) {
+      if (!sqlStr) return '—';
+      const s = String(sqlStr).trim();
+      const rawMs = Date.parse(s.includes('T') ? s : s.replace(' ', 'T') + 'Z');
+      if (Number.isNaN(rawMs)) return s;
+      return new Date(rawMs - TZ_OFFSET_MIN * 60 * 1000).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true,
+      });
+    }
+    function updateClock() {
+      document.getElementById('istClock').textContent = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+      }) + ' IST';
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function setRange(preset, btn) {
+      document.querySelectorAll('#quickPills .pill').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const today = getISTToday(0);
+      let from = today, to = today;
+      if (preset === 'yesterday') { from = getISTToday(-1); to = from; }
+      else if (preset === '7d') { from = getISTToday(-6); }
+      else if (preset === 'month') { from = today.slice(0, 8) + '01'; }
+      else if (preset === 'all') { from = '2025-01-01'; }
+      document.getElementById('fFrom').value = from;
+      document.getElementById('fTo').value = to;
+      loadGatewayB(1);
+    }
+
+    async function loadGatewayB(page) {
+      if (!initialized) {
+        const today = getISTToday(0);
+        document.getElementById('fFrom').value = today;
+        document.getElementById('fTo').value = today;
+        initialized = true;
+      }
+      if (page) curPage = page;
+      const from = document.getElementById('fFrom').value || getISTToday(0);
+      const to = document.getElementById('fTo').value || getISTToday(0);
+      const status = document.getElementById('fStatus').value;
+      const q = document.getElementById('fSearch').value.trim();
+
+      const res = await fetch(`${SECRET_API}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${curPage}&limit=20`);
+      if (res.status === 401) { window.location.href = '/piksa-manage-area/login'; return; }
+      const data = await res.json();
+      if (!data.ok) return toast(data.error || 'Failed to load');
+
+      TZ_OFFSET_MIN = Number(data.mysql_offset_min || 0);
+      document.getElementById('rangeLbl').textContent = from === to ? `IST Date: ${from}` : `IST Range: ${from} to ${to}`;
+
+      const c = data.config || {};
+      document.getElementById('gbEnabled').value = Number(c.enabled) === 1 ? '1' : '0';
+      document.getElementById('gbSplit').value = c.split_pct ?? 20;
+      document.getElementById('gbPayType').value = c.pay_type || '101';
+      document.getElementById('gbBaseUrl').value = c.base_url || '';
+      document.getElementById('gbMchId').value = c.mch_id || '';
+      document.getElementById('gbPayinKey').value = c.payin_key || '';
+
+      const sb = document.getElementById('statusBadge');
+      sb.textContent = Number(c.enabled) === 1 ? `Active (${c.split_pct}% split)` : 'Disabled';
+      sb.className = 'badge ' + (Number(c.enabled) === 1 ? 'badge-approved' : 'badge-failed');
+
+      const appA = Number(c.approved_a_count || 0);
+      const appB = Number(c.approved_b_count || 0);
+      const totApp = appA + appB;
+      const pctActual = totApp > 0 ? ((appB * 100) / totApp).toFixed(1) : '0.0';
+      document.getElementById('splitTracker').innerHTML =
+        `Approved-Only Split Tracker: <span style="color:#0f172a;">Gateway A: ${appA}</span> | <span style="color:#16a34a;">Gateway B: ${appB}</span> | <span style="color:#D93441;">Actual B Share: ${pctActual}%</span>`;
+
+      const s = data.summary || {};
+      document.getElementById('gwbKpis').innerHTML = `
+        <div class="kpi green"><small>Approved Deposits</small><strong style="color:#16a34a;">${inr(s.approved?.total)}</strong><span>${s.approved?.cnt || 0} order(s)</span></div>
+        <div class="kpi amber"><small>Pending Orders</small><strong style="color:#d97706;">${inr(s.pending?.total)}</strong><span>${s.pending?.cnt || 0} pending</span></div>
+        <div class="kpi red"><small>Failed / Rejected</small><strong style="color:#dc2626;">${inr(s.failed?.total)}</strong><span>${s.failed?.cnt || 0} failed</span></div>
+        <div class="kpi"><small>Total Gateway B Orders</small><strong>${s.total_orders || 0}</strong><span>In selected range</span></div>
+      `;
+
+      const rows = data.rows || [];
+      document.getElementById('gwbTbody').innerHTML = rows.length
+        ? rows.map((r) => `
+          <tr>
+            <td>#${r.id}</td>
+            <td>${esc(r.user_phone)} <small>(#${r.user_id})</small></td>
+            <td><strong>${inr(r.amount)}</strong></td>
+            <td>${esc(r.utr_ref || r.gateway_order_no || '—')}<br><small style="color:#64748b;">${esc(r.mch_order_no)}</small></td>
+            <td><span class="badge badge-${r.status}">${r.status}</span></td>
+            <td><small>${esc(fmtDate12(r.created_at))}</small></td>
+            <td><small style="color:#64748b;">${esc(r.admin_note || (r.status === 'pending' ? 'Awaiting callback' : '—'))}</small></td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No Gateway B orders found.</td></tr>';
+
+      const p = Number(data.page || 1), tp = Math.max(1, Number(data.total_pages || 1));
+      document.getElementById('gwbPager').innerHTML = `
+        <span>Page <strong>${p}</strong> of <strong>${tp}</strong> (${data.total || 0} total)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline btn-sm" ${p <= 1 ? 'disabled' : ''} onclick="loadGatewayB(1)">First</button>
+          <button class="btn btn-outline btn-sm" ${p <= 1 ? 'disabled' : ''} onclick="loadGatewayB(${p - 1})">&laquo; Prev</button>
+          <button class="btn btn-outline btn-sm" ${p >= tp ? 'disabled' : ''} onclick="loadGatewayB(${p + 1})">Next &raquo;</button>
+          <button class="btn btn-outline btn-sm" ${p >= tp ? 'disabled' : ''} onclick="loadGatewayB(${tp})">Last</button>
+        </div>
+      `;
+    }
+
+    document.getElementById('gwbForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        enabled: document.getElementById('gbEnabled').value,
+        split_pct: document.getElementById('gbSplit').value,
+        pay_type: document.getElementById('gbPayType').value.trim(),
+        base_url: document.getElementById('gbBaseUrl').value.trim(),
+        mch_id: document.getElementById('gbMchId').value.trim(),
+        payin_key: document.getElementById('gbPayinKey').value.trim(),
+      };
+      const res = await fetch(SECRET_API + '/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      toast(data.ok ? data.message : (data.error || 'Save failed'));
+      if (data.ok) loadGatewayB(curPage);
+    });
+
+    async function resetCounter() {
+      const res = await fetch(SECRET_API + '/reset-counter', { method: 'POST' });
+      const data = await res.json();
+      toast(data.ok ? data.message : (data.error || 'Reset failed'));
+      if (data.ok) loadGatewayB(curPage);
+    }
+
+    async function doLogout() {
+      await fetch('/api/piksa-manage-area/logout', { method: 'POST' });
+      window.location.href = '/piksa-manage-area/login';
+    }
+
+    loadGatewayB(1);
+  </script>
+</body>
+</html>

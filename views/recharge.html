@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Recharge Balance | AMUL</title>
+  <link rel="icon" href="/assets/img/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .recharge-wrap { padding: 14px; }
+    .recharge-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #edf0f2;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-label { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 10px; display: block; }
+    .amt-input-box {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0 12px;
+      height: 48px;
+      margin-bottom: 14px;
+    }
+    .amt-input-box:focus-within { border-color: #C81E2B; }
+    .amt-prefix { font-size: 18px; font-weight: 700; color: #C81E2B; margin-right: 8px; }
+    .amt-input-box input {
+      flex: 1; border: 0; outline: none; font-size: 17px; font-weight: 600; font-family: inherit;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .preset-btn {
+      height: 42px;
+      border: 1.5px solid #ECE2E2;
+      background: #FAF4F4;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #8F1520;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      border-color: #C81E2B;
+    }
+    .gw-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid #C81E2B;
+      background: #FCF3F3;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+    }
+    .gw-left { display: flex; align-items: center; gap: 10px; }
+    .gw-title { font-size: 14px; font-weight: 700; color: #8F1520; }
+    .gw-sub { font-size: 12px; color: #6E5F61; }
+    .submit-btn {
+      width: 100%; height: 48px; border: 0; border-radius: 12px;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(200, 30, 43, 0.25);
+    }
+    .submit-btn:disabled { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-header">
+      <a class="back-btn" href="/app/home"><i class="fa-solid fa-chevron-left"></i></a>
+      <span>Recharge</span>
+    </div>
+
+    <div class="recharge-wrap">
+      <form id="rechargeForm">
+        <div class="recharge-card">
+          <span class="card-label">Recharge Amount</span>
+          <div class="amt-input-box">
+            <span class="amt-prefix">₹</span>
+            <input type="number" id="rechargeAmt" name="amo" value="1000" min="1" required />
+          </div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn active" onclick="setAmt(1000, this)">₹1,000</button>
+            <button type="button" class="preset-btn" onclick="setAmt(300, this)">₹300</button>
+            <button type="button" class="preset-btn" onclick="setAmt(1700, this)">₹1,700</button>
+            <button type="button" class="preset-btn" onclick="setAmt(5000, this)">₹5,000</button>
+            <button type="button" class="preset-btn" onclick="setAmt(7500, this)">₹7,500</button>
+            <button type="button" class="preset-btn" onclick="setAmt(10000, this)">₹10,000</button>
+          </div>
+        </div>
+
+        <div class="recharge-card">
+          <span class="card-label">Payment Gateway</span>
+          <div class="gw-option" onclick="selectGateway('pay_a', this)">
+            <div class="gw-left">
+              <input type="radio" name="gateway" value="pay_a" checked style="accent-color:#C81E2B;" />
+              <div>
+                <div class="gw-title">PAY-A</div>
+                <div class="gw-sub">via Watchglb</div>
+              </div>
+            </div>
+            <i class="fa-solid fa-circle-check" style="color:#C81E2B;"></i>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="rechargeBtn">Recharge Now</button>
+      </form>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('home');
+    let selectedGateway = 'pay_a';
+
+    function setAmt(val, btn) {
+      document.getElementById('rechargeAmt').value = val;
+      document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function selectGateway(gw) {
+      selectedGateway = gw;
+    }
+
+    document.getElementById('rechargeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('rechargeBtn');
+      btn.disabled = true;
+      try {
+        const res = await Gritzo.api('/api/recharge', {
+          method: 'POST',
+          body: JSON.stringify({
+            amo: document.getElementById('rechargeAmt').value,
+            gateway: selectedGateway,
+          }),
+        });
+        if (!res.ok) {
+          Gritzo.toast(res.error || 'Failed to create order', 2600);
+          return;
+        }
+        window.location.href = res.redirect || `/app/pay?order_id=${res.deposit_id}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

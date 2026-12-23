@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Login</title>
+  <link rel="icon" href="/assets/img/logo_a.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green: #C81E2B;
+      --green-deep: #8F1520;
+      --green-pale: #FCF3F3;
+      --line: #ECE2E2;
+      --ink: #1F1819;
+      --muted: #6E5F61;
+      --grad-btn: linear-gradient(135deg, #8F1520 0%, #C81E2B 100%);
+      --font-ui: 'Inter', sans-serif;
+      --font-display: 'Poppins', sans-serif;
+      --font-hindi: 'Noto Sans Devanagari', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-ui);
+      background: #e9e4ec;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .page-wrap {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f5f0f0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .hero-banner {
+      position: relative;
+      width: 100%;
+      height: 236px;
+      overflow: hidden;
+      background: #370d55;
+    }
+    .hero-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .lang-wrap {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 20;
+    }
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--green);
+      border: 1px solid rgba(200, 30, 43, 0.15);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .lang__globe { width: 15px; height: 15px; stroke: var(--green); fill: none; stroke-width: 2; }
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+      min-width: 120px;
+      display: none;
+    }
+    .lang-menu.open { display: block; }
+    .lang-menu button {
+      width: 100%;
+      border: 0;
+      background: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .lang-menu button:hover { background: #FCF3F3; color: var(--green); }
+
+    .auth-card {
+      flex: 1;
+      margin-top: -40px;
+      position: relative;
+      z-index: 10;
+      border-radius: 34px 34px 0 0;
+      background: linear-gradient(180deg, #ffffff 0%, #f5f0f0 100%);
+      padding: 28px 22px 32px;
+      box-shadow: 0 -8px 28px rgba(55, 13, 85, 0.1);
+    }
+    .auth-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .auth-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .field-group { margin-bottom: 16px; }
+    .field-box {
+      display: flex;
+      align-items: center;
+      background: #fff;
+      border: 1.5px solid #e7dbe9;
+      border-radius: 14px;
+      padding: 0 14px;
+      height: 52px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field-box:focus-within {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(200, 30, 43, 0.1);
+    }
+    .field-icon {
+      width: 18px;
+      height: 18px;
+      stroke: var(--green);
+      fill: none;
+      stroke-width: 2;
+      flex-shrink: 0;
+      margin-right: 10px;
+    }
+    .prefix {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--ink);
+      padding-right: 10px;
+      margin-right: 10px;
+      border-right: 1px solid #e5d8e8;
+    }
+    .field-box input {
+      flex: 1;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font-size: 14px;
+      color: var(--ink);
+      font-family: inherit;
+      min-width: 0;
+    }
+    .icon-btn {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      color: var(--muted);
+    }
+    .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .btn-primary {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--grad-btn);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 10px 22px rgba(200, 30, 43, 0.28);
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    .btn-primary:active { transform: scale(0.99); }
+    .btn-primary:disabled { opacity: 0.7; cursor: wait; }
+
+    .auth-footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .auth-footer a {
+      color: var(--green);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .terms-link {
+      font-size: 12px;
+      color: var(--green-deep);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: 0;
+      font-family: inherit;
+    }
+
+    #gToast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      background: rgba(200, 30, 43, 0.95);
+      color: #fff;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      text-align: center;
+      max-width: 310px;
+    }
+    #gToast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* Bottom sheet Terms modal */
+    .et-ov {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      z-index: 999;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .et-ov.open { display: flex; }
+    .et-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      background: #fff;
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .et-head {
+      padding: 16px 20px;
+      background: var(--green);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .et-head h3 { font-size: 16px; font-weight: 600; }
+    .et-ver { font-size: 11px; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 999px; margin-left: 8px; }
+    .et-close { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
+    .et-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #374151;
+    }
+    .et-body h4 { color: var(--green); margin: 12px 0 4px; font-size: 13px; }
+    .et-body h4:first-child { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="hero-banner">
+      <img src="/assets/banners/login-banner.jpg" alt="AMUL Dairy Products" />
+      <div class="lang-wrap">
+        <button type="button" class="lang-pill" id="langBtn">
+          <svg class="lang__globe" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span id="langLabel">ENG</span>
+        </button>
+        <div class="lang-menu" id="langMenu">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="hi">हिंदी</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-card">
+      <h1 class="auth-title" id="tTitle">Welcome Back</h1>
+      <p class="auth-sub" id="tSub">Login to continue your journey</p>
+
+      <form id="loginForm">
+        <div class="field-group">
+          <div class="field-box">
+            <svg class="field-icon" viewBox="0 0 24 24">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+            <span class="prefix">+91</span>
+            <input id="phoneInput" name="phone" type="tel" placeholder="Enter Phone Number" autocomplete="tel" required />
+            <button type="button" class="icon-btn" id="clearPhoneBtn" title="Clear" style="display:none;">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-box">
+            <svg class="field-icon" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input id="passwordInput" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="icon-btn" id="togglePassBtn" title="Toggle Password">
+              <svg id="eyeOpen" viewBox="0 0 24 24">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg id="eyeOff" viewBox="0 0 24 24" style="display:none;">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="loginButton">Login Now</button>
+      </form>
+
+      <div class="auth-footer">
+        <div>
+          <span id="tNoAcc">Don't have an account?</span>
+          <a href="/h5/pages/reset/register" id="tRegLink">Register</a>
+        </div>
+        <div>
+          <button type="button" class="terms-link" id="openTermsBtn">Terms &amp; Conditions</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gToast"></div>
+
+  <div class="et-ov" id="termsModal">
+    <div class="et-sheet">
+      <div class="et-head">
+        <div style="display:flex;align-items:center;">
+          <h3>Terms &amp; Conditions</h3>
+          <span class="et-ver">v1.0</span>
+        </div>
+        <button type="button" class="et-close" id="closeTermsBtn">&times;</button>
+      </div>
+      <div class="et-body">
+        <h4>1. Eligibility</h4>
+        <p>You must be at least 18 years old and legally permitted to use AMUL services in your jurisdiction.</p>
+        <h4>2. Account Registration</h4>
+        <p>Provide accurate mobile number and personal details. One account per user is permitted.</p>
+        <h4>3. Investment Plans</h4>
+        <p>All plans carry fixed daily income and validity cycles as displayed on the dashboard at the time of purchase.</p>
+        <h4>4. Deposits &amp; Withdrawals</h4>
+        <p>Deposits and withdrawals are processed through supported Indian banking channels subject to operational hours.</p>
+        <h4>5. Referral Program</h4>
+        <p>Multi-tier referral rewards (10% / 2% / 1%) are credited automatically on qualifying member investments.</p>
+        <h4>6. Prohibited Conduct</h4>
+        <p>Automated bots, multiple fake accounts, or fraudulent chargebacks will result in immediate suspension.</p>
+        <h4>7. Privacy</h4>
+        <p>Your phone number and bank details are stored securely solely for account verification and payouts.</p>
+        <h4>8. Limitation of Liability</h4>
+        <p>AMUL is not liable for delays caused by third-party banking networks or incorrect IFSC/account entries.</p>
+        <h4>9. Amendments</h4>
+        <p>We reserve the right to update plan terms and operational guidelines with notice on the platform.</p>
+        <h4>10. Support</h4>
+        <p>For assistance, reach out via the official Telegram Support channel listed in the app.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const phoneInput = document.getElementById('phoneInput');
+    const clearPhoneBtn = document.getElementById('clearPhoneBtn');
+    const passwordInput = document.getElementById('passwordInput');
+    const togglePassBtn = document.getElementById('togglePassBtn');
+    const eyeOpen = document.getElementById('eyeOpen');
+    const eyeOff = document.getElementById('eyeOff');
+    const loginButton = document.getElementById('loginButton');
+
+    function showToast(msg) {
+      const t = document.getElementById('gToast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    phoneInput.addEventListener('input', () => {
+      clearPhoneBtn.style.display = phoneInput.value ? 'flex' : 'none';
+    });
+    clearPhoneBtn.addEventListener('click', () => {
+      phoneInput.value = '';
+      clearPhoneBtn.style.display = 'none';
+      phoneInput.focus();
+    });
+
+    togglePassBtn.addEventListener('click', () => {
+      const isPass = passwordInput.type === 'password';
+      passwordInput.type = isPass ? 'text' : 'password';
+      eyeOpen.style.display = isPass ? 'none' : 'block';
+      eyeOff.style.display = isPass ? 'block' : 'none';
+    });
+
+    // Language toggle
+    const langBtn = document.getElementById('langBtn');
+    const langMenu = document.getElementById('langMenu');
+    const langLabel = document.getElementById('langLabel');
+    langBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      langMenu.classList.toggle('open');
+    });
+    document.addEventListener('click', () => langMenu.classList.remove('open'));
+    langMenu.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang;
+        if (lang === 'hi') {
+          langLabel.textContent = 'हिंदी';
+          document.getElementById('tTitle').textContent = 'वापसी पर स्वागत है';
+          document.getElementById('tSub').textContent = 'अपनी यात्रा जारी रखने के लिए लॉगिन करें';
+          loginButton.textContent = 'अभी लॉगिन करें';
+          document.getElementById('tNoAcc').textContent = 'खाता नहीं है?';
+          document.getElementById('tRegLink').textContent = 'रजिस्टर करें';
+        } else {
+          langLabel.textContent = 'ENG';
+          document.getElementById('tTitle').textContent = 'Welcome Back';
+          document.getElementById('tSub').textContent = 'Login to continue your journey';
+          loginButton.textContent = 'Login Now';
+          document.getElementById('tNoAcc').textContent = "Don't have an account?";
+          document.getElementById('tRegLink').textContent = 'Register';
+        }
+        langMenu.classList.remove('open');
+      });
+    });
+
+    // Terms modal
+    const termsModal = document.getElementById('termsModal');
+    document.getElementById('openTermsBtn').addEventListener('click', () => termsModal.classList.add('open'));
+    document.getElementById('closeTermsBtn').addEventListener('click', () => termsModal.classList.remove('open'));
+    termsModal.addEventListener('click', (e) => { if (e.target === termsModal) termsModal.classList.remove('open'); });
+
+    // Submit login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginButton.disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: phoneInput.value.trim(), password: passwordInput.value }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Login failed');
+          loginButton.disabled = false;
+          return;
+        }
+        showToast(data.message || 'Login Successful!');
+        setTimeout(() => { window.location.href = data.redirect || '/app/home'; }, 700);
+      } catch {
+        showToast('Network error. Please try again.');
+        loginButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

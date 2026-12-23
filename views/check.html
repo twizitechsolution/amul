@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Check-in</title>
+  <link rel="icon" href="/assets/images/logoIcon/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" />
+  <style>
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: #e9e9ee;
+      margin: 0;
+    }
+    .page-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f8f9fa;
+      box-shadow: 0 0 24px rgba(0,0,0,0.06);
+    }
+    .top-bar {
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .top-bar a, .top-bar button {
+      color: #fff;
+      background: none;
+      border: 0;
+      font-size: 18px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .content-wrap { padding: 18px 14px; }
+    .checkin-card {
+      background: #fff;
+      border: 1.5px solid #ECE2E2;
+      border-radius: 16px;
+      padding: 20px 16px;
+      box-shadow: 0 6px 20px rgba(143, 21, 32, 0.08);
+    }
+    .reward-banner {
+      background: linear-gradient(135deg, #731019 0%, #B01B27 55%, #C81E2B 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .reward-banner .lbl { font-size: 13px; opacity: 0.9; font-weight: 500; }
+    .reward-banner .amt { font-size: 28px; font-weight: 700; margin: 4px 0; }
+    .reward-banner .sub { font-size: 12px; opacity: 0.85; }
+    .form-label { font-weight: 600; font-size: 13.5px; color: #333; }
+    .form-control {
+      height: 46px;
+      border-radius: 10px;
+      border: 1.5px solid #d1d5db;
+      font-size: 14px;
+    }
+    .form-control:focus { border-color: #C81E2B; box-shadow: 0 0 0 3px rgba(200, 30, 43,0.12); }
+    .claim-btn {
+      width: 100%;
+      height: 46px;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-top: 14px;
+    }
+    .tg-btn {
+      width: 100%;
+      height: 44px;
+      background: #0088cc;
+      color: #fff;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      margin-top: 12px;
+    }
+    .info-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .info-overlay.open { display: flex; }
+    .info-box {
+      width: 100%; max-width: 360px; background: #fff; border-radius: 14px; overflow: hidden;
+    }
+    .info-head { background: #C81E2B; color: #fff; padding: 12px 16px; font-weight: 700; display: flex; justify-content: space-between; }
+    .info-body { padding: 16px; font-size: 13px; line-height: 1.65; color: #333; }
+    #gToast {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(200, 30, 43, 0.95); color: #fff; padding: 12px 20px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; z-index: 9999; display: none; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="top-bar">
+      <a href="javascript:history.back()"><i class="fas fa-arrow-left"></i></a>
+      <span>Daily Check-in</span>
+      <button type="button" onclick="togglePopup()"><i class="fas fa-info-circle"></i></button>
+    </div>
+
+    <div class="content-wrap">
+      <div class="checkin-card">
+        <div class="reward-banner">
+          <div class="lbl">Daily Bonus Reward</div>
+          <div class="amt">₹15 - ₹500</div>
+          <div class="sub">Claim your reward every 24 hours</div>
+        </div>
+
+        <form id="checkinForm" method="POST">
+          <label for="checkin_code" class="form-label">Enter Check-in Code</label>
+          <input type="text" class="form-control" id="checkin_code" name="checkin_code" placeholder="Enter code from Telegram" required />
+          <button type="submit" id="submitBtn" class="claim-btn">
+            <i class="fas fa-gift me-1"></i> Claim Reward
+          </button>
+        </form>
+
+        <a href="https://t.me/+PFpsBOui5eg2ZTQ0" id="tgChannelLink" target="_blank" class="tg-btn">
+          <i class="fab fa-telegram-plane"></i> Join Telegram Channel
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-overlay" id="infoPopup">
+    <div class="info-box">
+      <div class="info-head">
+        <span>How to Check-in</span>
+        <button type="button" onclick="togglePopup()" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+      </div>
+      <div class="info-body">
+        <ol style="padding-left:18px;margin-bottom:14px;">
+          <li>Join our Telegram channel for daily check-in codes.</li>
+          <li>Enter the code &amp; click <strong>Claim Reward</strong>.</li>
+          <li>Check-in daily for bigger rewards.</li>
+          <li>You can claim once every 24 hours.</li>
+        </ol>
+        <p class="text-muted" style="font-size:12px;">Default test code: <strong>GRITZO2026</strong></p>
+        <button type="button" class="claim-btn" style="margin-top:6px;height:40px;" onclick="togglePopup()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    function togglePopup() {
+      document.getElementById('infoPopup').classList.toggle('open');
+    }
+
+    if (window.__USER_ME__ && window.__USER_ME__.settings?.telegram_channel) {
+      document.getElementById('tgChannelLink').href = window.__USER_ME__.settings.telegram_channel;
+      window.__USER_ME__ = null;
+    } else {
+      Gritzo.api('/api/me').then((me) => {
+        if (me.ok && me.settings?.telegram_channel) {
+          document.getElementById('tgChannelLink').href = me.settings.telegram_channel;
+        }
+      });
+    }
+
+    document.getElementById('checkinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      try {
+        const res = await Gritzo.api('/api/checkin', {
+          method: 'POST',
+          body: JSON.stringify({ checkin_code: document.getElementById('checkin_code').value.trim() }),
+        });
+        const t = document.getElementById('gToast');
+        t.textContent = res.message || res.error;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 2600);
+        if (res.ok) document.getElementById('checkin_code').value = '';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Missions | AMUL</title>
+  <link rel="icon" href="/assets/img/logo_a.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .reset-pill {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrap { padding: 14px; }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid #ECE2E2;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 4px 16px rgba(143, 21, 32, 0.06);
+      margin-bottom: 16px;
+    }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .stat-label { font-size: 13px; font-weight: 600; color: #6E5F61; }
+    .stat-num { font-size: 28px; font-weight: 800; color: #C81E2B; }
+    .progress-track {
+      height: 10px; border-radius: 999px; background: #FCF3F3; border: 1px solid #EFCFD1;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #8F1520, #C81E2B);
+      transition: width 0.3s ease;
+    }
+    .stat-hint { font-size: 12.5px; color: #C81E2B; font-weight: 600; }
+
+    .section-title { font-size: 14.5px; font-weight: 800; margin-bottom: 10px; color: #1F1819; }
+    .tiers-list { display: flex; flex-direction: column; gap: 10px; }
+    .tier-card {
+      background: #fff;
+      border: 1px solid #ECE2E2;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(143, 21, 32, 0.04);
+    }
+    .tier-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .tier-icon {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: #FCF3F3; border: 1px solid #EFCFD1; color: #C81E2B;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .tier-title { font-size: 13.5px; font-weight: 700; color: #1F1819; }
+    .tier-sub { font-size: 11.5px; color: #6E5F61; margin-top: 2px; }
+    .tier-right { text-align: right; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .tier-reward { font-size: 14px; font-weight: 800; color: #16a34a; }
+    .tier-btn {
+      border: 0; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer;
+    }
+    .tier-btn.locked { background: #FCF3F3; color: #C81E2B; border: 1px solid #EFCFD1; opacity: 0.7; cursor: not-allowed; }
+    .tier-btn.claimable { background: linear-gradient(135deg, #8F1520, #C81E2B); color: #fff; box-shadow: 0 4px 10px rgba(200, 30, 43, 0.25); }
+    .tier-btn.claimed { background: #dcfce7; color: #166534; cursor: default; }
+
+    .footer-rule {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #FCF3F3;
+      border: 1px solid #EFCFD1;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #8F1520;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-header">
+      <a class="back-btn" href="/app/home"><i class="fa-solid fa-chevron-left"></i></a>
+      <span>Missions</span>
+      <div class="reset-pill">
+        <i class="fa-regular fa-clock"></i>
+        <span id="reset">00:00:00</span>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">New active members today</span>
+          <span class="stat-num" id="activeCount">0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+        </div>
+        <div class="stat-hint" id="statHint">Add 3 more active members to unlock +₹50</div>
+      </div>
+
+      <div class="section-title">Active Team Missions</div>
+      <div class="tiers-list" id="tiersList"></div>
+
+      <div class="footer-rule">
+        Tap Claim on every target you hit — each reward is claimable once per day. Counters reset after midnight, so claim before the day ends.
+      </div>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('home');
+
+    function updateCountdown() {
+      const now = new Date();
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      const diff = Math.max(0, Math.floor((midnight - now) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      document.getElementById('reset').textContent = `${h}:${m}:${s}`;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    function applyMissionsData(res) {
+      if (!res) return;
+      document.getElementById('activeCount').textContent = res.active_today;
+      document.getElementById('progressFill').style.width = res.progress_pct + '%';
+      document.getElementById('statHint').textContent =
+        res.next_remaining > 0
+          ? `Add ${res.next_remaining} more active members to unlock +₹${res.next_reward.toLocaleString('en-IN')}`
+          : 'All daily targets unlocked! Claim your rewards below.';
+
+      document.getElementById('tiersList').innerHTML = res.tiers
+        .map(
+          (t) => `
+        <div class="tier-card">
+          <div class="tier-left">
+            <div class="tier-icon">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+              <div class="tier-title">${t.target} active members</div>
+              <div class="tier-sub">${
+                t.status === 'claimed'
+                  ? 'Claimed today'
+                  : t.status === 'claimable'
+                  ? 'Ready to claim!'
+                  : `${t.remaining} more to unlock`
+              }</div>
+            </div>
+          </div>
+          <div class="tier-right">
+            <span class="tier-reward">+₹${t.reward.toLocaleString('en-IN')}</span>
+            <button type="button" class="tier-btn ${t.status}" ${
+              t.status === 'claimable' ? `onclick="claimTier(${t.target})"` : 'disabled'
+            }>
+              ${t.status === 'claimed' ? 'Claimed' : t.status === 'claimable' ? 'Claim' : 'Locked'}
+            </button>
+          </div>
+        </div>`
+        )
+        .join('');
+    }
+
+    async function loadMissions() {
+      const res = await Gritzo.api('/api/missions');
+      if (res.ok) applyMissionsData(res);
+    }
+
+    async function claimTier(target) {
+      const res = await Gritzo.api('/api/missions/claim', {
+        method: 'POST',
+        body: JSON.stringify({ target }),
+      });
+      Gritzo.toast(res.message || res.error, 2200);
+      if (res.ok) loadMissions();
+    }
+
+    if (window.__PAGE_DATA__) {
+      applyMissionsData(window.__PAGE_DATA__);
+      window.__PAGE_DATA__ = null;
+    } else {
+      loadMissions();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Panel | AMUL</title>
+  <link rel="icon" href="/assets/img/logo_a.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root { --primary: #C81E2B; --primary-light: #D93441; --bg: #FAF7F7; --ink: #1F1819; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px; background: #731019; color: #fff; display: flex; flex-direction: column;
+      flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+    }
+    .sb-brand {
+      padding: 20px 18px; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sb-brand img { width: auto; height: 34px; max-width: 96px; border-radius: 8px; object-fit: contain; padding: 3px 6px; background: #fff; }
+    .sb-brand span { font-size: 16px; font-weight: 700; }
+    .sb-nav { padding: 12px 10px; flex: 1; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+    .sb-item {
+      display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px;
+      color: #cbd5e1; font-size: 13.5px; font-weight: 500; cursor: pointer; border: 0; background: none; text-align: left;
+    }
+    .sb-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .sb-item.active { background: var(--primary-light); color: #fff; font-weight: 600; }
+    .sb-foot { padding: 14px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .logout-btn {
+      width: 100%; padding: 10px; border-radius: 8px; border: 0; background: rgba(239,68,68,0.2);
+      color: #fca5a5; font-weight: 600; cursor: pointer;
+    }
+
+    .main { flex: 1; padding: 24px; overflow-x: auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
+    .topbar h2 { font-size: 22px; font-weight: 700; }
+    .btn {
+      border: 0; border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .kpi-card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    .kpi-lbl { font-size: 12.5px; color: #64748b; font-weight: 500; }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--ink); }
+    .kpi-sub { font-size: 11.5px; color: #64748b; margin-top: 4px; }
+
+    .panel { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); margin-bottom: 18px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .search-box {
+      height: 38px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 12px; font-size: 13px; min-width: 240px; max-width: 100%;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+    th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-approved, .badge-active { background: #dcfce7; color: #166534; }
+    .badge-rejected, .badge-failed, .badge-banned, .badge-inactive { background: #fee2e2; color: #991b1b; }
+    .pager-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #475569;
+    }
+    .pager-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .fg label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 5px; }
+    .fg input, .fg select, .fg textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit;
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card { width: 100%; max-width: 500px; background: #fff; border-radius: 14px; padding: 20px; max-height: 90vh; overflow-y: auto; }
+    .modal-card.modal-wide { max-width: 1020px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .action-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ud-pass-pill {
+      display: inline-block; background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0;
+      padding: 2px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .ud-meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;
+    }
+    .ud-meta-item small { display: block; font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 600; }
+    .ud-meta-item strong { font-size: 13.5px; color: #0f172a; word-break: break-word; }
+    .ud-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .ud-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+    .ud-kpi small { display: block; font-size: 11px; color: #64748b; font-weight: 600; }
+    .ud-kpi strong { display: block; font-size: 17px; color: #8F1520; margin-top: 3px; }
+    .ud-kpi span { font-size: 11px; color: #475569; }
+    .ud-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
+    .ud-tab {
+      border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 7px 12px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .ud-tab.active { background: #C81E2B; color: #fff; border-color: #C81E2B; }
+    .ud-pane { display: none; }
+    .ud-pane.active { display: block; }
+    .ud-team-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .ud-level-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ud-level-pill {
+      border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .ud-level-pill.active { background: #8F1520; color: #fff; border-color: #8F1520; }
+    .badge-l1 { background: #dbeafe; color: #1e40af; }
+    .badge-l2 { background: #ede9fe; color: #5b21b6; }
+    .badge-l3 { background: #fef3c7; color: #92400e; }
+
+    /* Premium Reports Layout */
+    .rep-filter-bar {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 16px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .rep-date-inputs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rep-date-inputs input[type="date"] {
+      padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; font-family: inherit; color: #0f172a;
+    }
+    .rep-kpi-row {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
+    }
+    .rep-kpi-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px;
+      border-top: 4px solid #C81E2B; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .rep-kpi-card.green { border-top-color: #16a34a; }
+    .rep-kpi-card.red { border-top-color: #dc2626; }
+    .rep-kpi-card.indigo { border-top-color: #4f46e5; }
+    .rep-kpi-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: #64748b; }
+    .rep-kpi-val { font-size: 23px; font-weight: 800; color: #0f172a; margin: 6px 0 4px; letter-spacing: -0.3px; }
+    .rep-kpi-meta { font-size: 12px; color: #475569; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .rep-split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .rep-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .rep-card-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+      padding-bottom: 10px; border-bottom: 1px solid #f1f5f9;
+    }
+    .rep-card-title { font-size: 14.5px; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .rep-card-title i { color: #C81E2B; }
+    .rep-vip-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .rep-vip-chip {
+      background: #FCF3F3; border: 1px solid #EFCFD1; color: #9B1622; padding: 6px 11px; border-radius: 9px;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .rep-vip-chip:hover { background: #F7E4E5; }
+    .rep-funnel-row { margin-bottom: 13px; }
+    .rep-funnel-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    .rep-bar-track { height: 9px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .rep-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8F1520, #C81E2B); transition: width 0.3s ease; }
+    .rep-highlight-box {
+      background: linear-gradient(135deg, #FCF3F3, #FAF4F4); border: 1px solid #EFCFD1; border-radius: 11px;
+      padding: 12px 14px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    @media (max-width: 1024px) {
+      .rep-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rep-split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .rep-kpi-row { grid-template-columns: 1fr; }
+    }
+
+    /* Executive Platform Settings Layout */
+    .set-stack { display: flex; flex-direction: column; gap: 16px; }
+    .set-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .set-card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9;
+    }
+    .set-card-title {
+      display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: #0f172a;
+    }
+    .set-card-ico {
+      width: 34px; height: 34px; border-radius: 9px; background: #FCF3F3; color: #C81E2B;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .set-card-sub { font-size: 12px; color: #64748b; }
+    .set-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; align-items: end;
+    }
+    .set-grid .fg label {
+      font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 6px;
+    }
+    .set-grid .fg input, .set-grid .fg select, .set-grid .fg textarea {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px; padding: 10px 12px;
+      font-size: 13.5px; color: #0f172a; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .set-grid .fg input:focus, .set-grid .fg select:focus, .set-grid .fg textarea:focus {
+      outline: none; background: #fff; border-color: #C81E2B; box-shadow: 0 0 0 3px rgba(200, 30, 43, 0.1);
+    }
+    .set-save-bar {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    @media (max-width: 960px) {
+      .set-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .set-grid { grid-template-columns: 1fr; }
+    }
+    #adminToast {
+      position: fixed; bottom: 24px; right: 24px; background: #8F1520; color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      z-index: 9999; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; overflow-x: hidden; }
+      .sidebar { width: 100%; height: auto; position: sticky; top: 0; z-index: 50; }
+      .sb-brand { padding: 12px 14px; }
+      .sb-nav {
+        flex-direction: row; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        padding: 8px 10px; gap: 6px;
+      }
+      .sb-item { white-space: nowrap; padding: 8px 12px; font-size: 12.5px; flex-shrink: 0; }
+      .sb-foot { display: none; }
+      .main { padding: 14px 12px; width: 100%; overflow-x: hidden; }
+      .topbar { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+      .topbar h2 { font-size: 18px; }
+      .search-box { width: 100%; min-width: 0; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .kpi-val { font-size: 18px; }
+      .modal-card { padding: 16px; }
+      #planForm { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sb-brand" style="justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="/assets/img/logo_a.png" alt="AMUL" />
+        <span>AMUL Admin</span>
+      </div>
+      <button onclick="adminLogout()" style="background:rgba(239,68,68,0.2);color:#fca5a5;border:0;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;">Logout</button>
+    </div>
+    <nav class="sb-nav">
+      <button class="sb-item active" onclick="showSection('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</button>
+      <button class="sb-item" onclick="showSection('users', this)"><i class="fa-solid fa-users"></i> Users</button>
+      <button class="sb-item" onclick="showSection('plans', this)"><i class="fa-solid fa-cubes"></i> Plans</button>
+      <button class="sb-item" onclick="showSection('deposits', this)"><i class="fa-solid fa-circle-arrow-down"></i> Deposits</button>
+      <button class="sb-item" onclick="showSection('withdrawals', this)"><i class="fa-solid fa-money-bill-transfer"></i> Withdrawals</button>
+      <button class="sb-item" onclick="showSection('checkins', this)"><i class="fa-solid fa-gift"></i> Check-in Codes</button>
+      <button class="sb-item" onclick="showSection('reports', this)"><i class="fa-solid fa-file-csv"></i> Reports</button>
+      <button class="sb-item" onclick="showSection('settings', this)"><i class="fa-solid fa-gear"></i> Settings</button>
+    </nav>
+    <div class="sb-foot">
+      <button class="logout-btn" onclick="adminLogout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <section id="sec-dashboard" class="section active">
+      <div class="topbar">
+        <h2>Dashboard Overview</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="adminIstClock" style="font-size:12.5px;font-weight:600;color:#8F1520;background:#fff;border:1px solid #e2e8f0;padding:7px 12px;border-radius:8px;"></span>
+          <button class="btn btn-outline" onclick="window.open('/app/home', '_blank')"><i class="fa-solid fa-external-link"></i> Open User App</button>
+          <button class="btn btn-primary" onclick="runDailyIncome()"><i class="fa-solid fa-clock"></i> Credit Due Daily Income</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <!-- USERS -->
+    <section id="sec-users" class="section">
+      <div class="topbar">
+        <h2>Manage Users</h2>
+        <input type="text" class="search-box" id="userSearch" placeholder="Search ID, phone, name, code..." oninput="loadUsers(1)" />
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Phone</th><th>Password</th><th>VIP</th><th>Balance</th><th>Recharge</th><th>Withdraw</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+        <div class="pager-bar" id="usersPager"></div>
+      </div>
+    </section>
+
+    <!-- PLANS -->
+    <section id="sec-plans" class="section">
+      <div class="topbar">
+        <h2>Manage Investment Plans</h2>
+        <button class="btn btn-primary" onclick="openPlanModal()"><i class="fa-solid fa-plus"></i> Add New Plan</button>
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Image</th><th>Title</th><th>Type</th><th>Price</th><th>Daily</th><th>Cycle</th><th>Total</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="plansTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEPOSITS -->
+    <section id="sec-deposits" class="section">
+      <div class="topbar">
+        <h2>Manage Deposits / Recharges</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" class="search-box" id="depSearch" placeholder="Search phone, order no, UTR..." oninput="loadDeposits(1)" />
+          <select id="depFilter" class="search-box" style="min-width:160px;" onchange="loadDeposits(1)">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="failed">Failed</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>User</th><th>Amount</th><th>Gateway</th><th>Gateway Ref / Order No</th><th>Status</th><th>Date</th><th>Note</th></tr>
+          </thead>
+          <tbody id="depositsTbody"></tbody>
+        </table>
+        <div class="pager-bar" id="depositsPager"></div>
+      </div>
+    </section>
+
+    <!-- WITHDRAWALS -->
+    <section id="sec-withdrawals" class="section">
+      <div class="topbar">
+        <h2>Manage Withdrawals</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" class="search-box" id="wdSearch" placeholder="Search phone, name, bank, IFSC..." oninput="loadWithdrawals(1)" />
+          <select id="wdFilter" class="search-box" style="min-width:160px;" onchange="loadWithdrawals(1)">
+            <option value="all">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>User</th><th>Amount</th><th>Net</th><th>Bank Details</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="withdrawalsTbody"></tbody>
+        </table>
+        <div class="pager-bar" id="withdrawalsPager"></div>
+      </div>
+    </section>
+
+    <!-- CHECKIN CODES -->
+    <section id="sec-checkins" class="section">
+      <div class="topbar"><h2>Check-in Codes</h2></div>
+      <div class="panel">
+        <form id="newCodeForm" class="form-grid" style="align-items:end;">
+          <div class="fg"><label>Code</label><input type="text" id="ccCode" placeholder="e.g. BONUS100" required /></div>
+          <div class="fg"><label>Min Reward (₹)</label><input type="number" id="ccMin" value="15" required /></div>
+          <div class="fg"><label>Max Reward (₹)</label><input type="number" id="ccMax" value="500" required /></div>
+          <div class="fg"><label>Fixed Reward (Optional)</label><input type="number" id="ccFixed" placeholder="Leave blank for random" /></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Create Code</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>ID</th><th>Code</th><th>Reward Range</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="codesTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORTS (Executive A-to-Z Analytics, No CSV) -->
+    <section id="sec-reports" class="section">
+      <div class="topbar">
+        <div>
+          <h2 style="margin-bottom:2px;">Executive Reports &amp; Analytics</h2>
+          <small id="repRangeSubtitle" style="color:#64748b;font-size:12.5px;">Real-time IST data</small>
+        </div>
+        <span id="repClockBadge" style="font-size:12.5px;font-weight:600;color:#8F1520;background:#fff;border:1px solid #e2e8f0;padding:8px 14px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.03);">IST Real-Time</span>
+      </div>
+
+      <div class="rep-filter-bar">
+        <div class="ud-level-pills" id="repQuickPills">
+          <button type="button" class="ud-level-pill active" onclick="setReportRange('today', this)">Today</button>
+          <button type="button" class="ud-level-pill" onclick="setReportRange('yesterday', this)">Yesterday</button>
+          <button type="button" class="ud-level-pill" onclick="setReportRange('7d', this)">Last 7 Days</button>
+          <button type="button" class="ud-level-pill" onclick="setReportRange('month', this)">This Month</button>
+          <button type="button" class="ud-level-pill" onclick="setReportRange('all', this)">All Time</button>
+        </div>
+        <div class="rep-date-inputs">
+          <input type="date" id="repFrom" title="From Date (IST)" />
+          <span style="color:#94a3b8;font-size:12px;">to</span>
+          <input type="date" id="repTo" title="To Date (IST)" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadReports(true)"><i class="fa-solid fa-filter"></i> Apply</button>
+        </div>
+      </div>
+
+      <div class="rep-kpi-row" id="reportSummaryGrid"></div>
+
+      <div class="rep-split">
+        <div class="rep-card">
+          <div class="rep-card-head">
+            <div class="rep-card-title"><i class="fa-solid fa-crown"></i> VIP &amp; Plan Sales Breakdown</div>
+            <small style="color:#64748b;">Click any plan to filter buyers</small>
+          </div>
+          <div class="rep-vip-chips" id="reportVipHighlights"></div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Plan</th><th>Type</th><th>Price</th><th>Buyers</th><th>Orders</th><th>Revenue</th></tr></thead>
+              <tbody id="reportPlanTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="rep-card">
+          <div class="rep-card-head">
+            <div class="rep-card-title"><i class="fa-solid fa-rotate"></i> Repeat Recharge Funnel</div>
+            <small id="repTotalRechargersLbl" style="color:#64748b;">0 users</small>
+          </div>
+          <div id="reportRepeatFunnel"></div>
+        </div>
+      </div>
+
+      <div class="rep-card">
+        <div class="ud-tabs" id="repSubTabs" style="margin-bottom:14px;">
+          <button type="button" class="ud-tab active" onclick="switchReportTab('plans', this)"><i class="fa-solid fa-crown"></i> VIP &amp; Plan Buyers</button>
+          <button type="button" class="ud-tab" onclick="switchReportTab('repeat', this)"><i class="fa-solid fa-repeat"></i> Repeat Recharges</button>
+          <button type="button" class="ud-tab" onclick="switchReportTab('team', this)"><i class="fa-solid fa-sitemap"></i> Level-Wise Team Deposits</button>
+          <button type="button" class="ud-tab" onclick="switchReportTab('transfers', this)"><i class="fa-solid fa-right-left"></i> Team Transfer Report</button>
+          <button type="button" class="ud-tab" onclick="switchReportTab('tx', this)"><i class="fa-solid fa-receipt"></i> Transaction Ledger Summary</button>
+        </div>
+
+        <div id="rep-pane-plans" class="ud-pane active">
+          <div class="ud-team-bar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="repPlanSelect" class="search-box" style="min-width:240px;" onchange="loadReportPlanBuyers(1)">
+                <option value="">All Plans (VIP &amp; Daily)</option>
+              </select>
+              <input type="text" class="search-box" id="repPlanSearch" placeholder="Search user ID, phone, name, plan..." oninput="loadReportPlanBuyers(1)" />
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Order</th><th>User</th><th>Plan</th><th>Type</th><th>Amount</th><th>Daily</th><th>Progress</th><th>Bought At (IST)</th><th>Action</th></tr></thead>
+              <tbody id="repPlanBuyersTbody"></tbody>
+            </table>
+          </div>
+          <div class="pager-bar" id="repPlanBuyersPager"></div>
+        </div>
+
+        <div id="rep-pane-repeat" class="ud-pane">
+          <div class="ud-team-bar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="repRepeatFilter" class="search-box" style="min-width:220px;" onchange="loadReportRepeatRecharges(1)">
+                <option value="all">All Rechargers</option>
+                <option value="2">2+ Times (Repeat Recharges)</option>
+                <option value="3">3+ Times Repeat</option>
+                <option value="5">5+ Times Repeat</option>
+                <option value="1">1st Time Only (1 Recharge)</option>
+              </select>
+              <input type="text" class="search-box" id="repRepeatSearch" placeholder="Search user ID, phone, name..." oninput="loadReportRepeatRecharges(1)" />
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>User</th><th>VIP</th><th>Recharge Count</th><th>Total Deposited</th><th>First Recharge (IST)</th><th>Last Recharge (IST)</th><th>Action</th></tr></thead>
+              <tbody id="repRepeatTbody"></tbody>
+            </table>
+          </div>
+          <div class="pager-bar" id="repRepeatPager"></div>
+        </div>
+
+        <div id="rep-pane-team" class="ud-pane">
+          <div class="ud-team-bar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="repTeamLevel" class="search-box" style="min-width:220px;" onchange="loadReportTeamDeposits(1)">
+                <option value="all">All Levels (L1 + L2 + L3)</option>
+                <option value="1">Level 1 Deposits Only</option>
+                <option value="2">Level 2 Deposits Only</option>
+                <option value="3">Level 3 Deposits Only</option>
+              </select>
+              <input type="text" class="search-box" id="repTeamSearch" placeholder="Search user ID, phone, name, code..." oninput="loadReportTeamDeposits(1)" />
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>User</th><th>Level 1</th><th>Level 2</th><th>Level 3</th><th>Total Team Deposits</th><th>Commission Earned</th><th>Action</th></tr></thead>
+              <tbody id="repTeamTbody"></tbody>
+            </table>
+          </div>
+          <div class="pager-bar" id="repTeamPager"></div>
+        </div>
+
+        <div id="rep-pane-transfers" class="ud-pane">
+          <div class="ud-team-bar">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="repTransferTrigger" class="search-box" style="min-width:200px;" onchange="loadReportTeamTransfers(1)">
+                <option value="all">All Transfers (Auto + Manual)</option>
+                <option value="auto">Auto (5-in-1)</option>
+                <option value="manual">Manual (Admin)</option>
+              </select>
+              <input type="text" class="search-box" id="repTransferSearch" placeholder="Search user, old upline, new upline..." oninput="loadReportTeamTransfers(1)" />
+            </div>
+            <div id="repTransferSummary" style="font-size:12px;font-weight:700;color:#475569;"></div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Transferred User</th><th>From (Old Upline)</th><th>To (New Upline)</th><th>Deposit Amount</th><th>Type</th><th>Transferred At (IST)</th><th>Action</th></tr></thead>
+              <tbody id="repTransferTbody"></tbody>
+            </table>
+          </div>
+          <div class="pager-bar" id="repTransferPager"></div>
+        </div>
+
+        <div id="rep-pane-tx" class="ud-pane">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Type</th><th>Direction</th><th>Count</th><th>Total Amount</th></tr></thead>
+              <tbody id="reportTxTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="sec-settings" class="section">
+      <div class="topbar">
+        <div>
+          <h2 style="margin-bottom:2px;">Platform Settings</h2>
+          <small style="color:#64748b;font-size:12.5px;">Configure withdrawals, referral auto-transfer rules, WatchPay gateway, and announcements</small>
+        </div>
+        <button type="submit" form="settingsForm" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save All Settings</button>
+      </div>
+
+      <form id="settingsForm" class="set-stack">
+        <!-- Card 1: Withdrawal & Investment Rules -->
+        <div class="set-card">
+          <div class="set-card-head">
+            <div class="set-card-title">
+              <span class="set-card-ico"><i class="fa-solid fa-money-bill-transfer"></i></span>
+              <span>Withdrawal &amp; Investment Rules</span>
+            </div>
+            <span class="set-card-sub">Limits, hours, fees &amp; plan requirements</span>
+          </div>
+          <div class="set-grid">
+            <div class="fg"><label>Min Withdrawal (₹)</label><input type="number" name="min_withdrawal" /></div>
+            <div class="fg"><label>Max Withdrawal (₹)</label><input type="number" name="max_withdrawal" /></div>
+            <div class="fg"><label>Withdrawal Fee (%)</label><input type="number" name="withdrawal_fee_pct" /></div>
+            <div class="fg"><label>Withdraw Start Time (12h AM/PM)</label><input type="text" name="withdrawal_start_hour" placeholder="07:00 AM" /></div>
+            <div class="fg"><label>Withdraw End Time (12h AM/PM)</label><input type="text" name="withdrawal_end_hour" placeholder="06:00 PM" /></div>
+            <div class="fg"><label>Require Plan for Withdraw (1=Yes, 0=No)</label><input type="number" name="require_plan_for_withdraw" min="0" max="1" /></div>
+            <div class="fg"><label>Min Investment / Recharge (₹)</label><input type="number" name="min_investment" /></div>
+          </div>
+        </div>
+
+        <!-- Card 2: Referral & Auto-Transfer Rules -->
+        <div class="set-card">
+          <div class="set-card-head">
+            <div class="set-card-title">
+              <span class="set-card-ico" style="background:#EEF2FF;color:#4F46E5;"><i class="fa-solid fa-sitemap"></i></span>
+              <span>Referral Commission &amp; Auto-Transfer</span>
+            </div>
+            <span class="set-card-sub">Commission rates, 5-in-1 transfer &amp; bonus cap</span>
+          </div>
+          <div class="set-grid">
+            <div class="fg"><label>Level 1 Commission (%)</label><input type="number" name="comm_l1_pct" /></div>
+            <div class="fg"><label>Level 2 Commission (%)</label><input type="number" name="comm_l2_pct" /></div>
+            <div class="fg"><label>Level 3 Commission (%)</label><input type="number" name="comm_l3_pct" /></div>
+            <div class="fg"><label>Master Admin Phone (Auto-Transfer Target)</label><input type="text" name="master_upline_phone" placeholder="7013893166" /></div>
+            <div class="fg"><label>Auto-Transfer 1st Depositors (5-in-1)</label>
+              <select name="auto_reassign_enabled"><option value="1">Yes (Enabled)</option><option value="0">No (Disabled)</option></select>
+            </div>
+            <div class="fg"><label>Transfer Every Nth 1st Depositor</label><input type="number" name="auto_reassign_every_n" min="2" placeholder="5" /></div>
+            <div class="fg"><label>Upline Bonus Cap</label>
+              <select name="upline_bonus_cap_enabled"><option value="0">No (Off)</option><option value="1">Yes (On)</option></select>
+            </div>
+            <div class="fg"><label>Upline Max Bonus Cap (₹)</label><input type="number" name="upline_bonus_cap_amount" min="0" placeholder="2000" /></div>
+          </div>
+        </div>
+
+        <!-- Card 3: Payment Gateway (WatchPay & UPI) -->
+        <div class="set-card">
+          <div class="set-card-head">
+            <div class="set-card-title">
+              <span class="set-card-ico" style="background:#ECFDF5;color:#15803D;"><i class="fa-solid fa-credit-card"></i></span>
+              <span>WatchPay Gateway &amp; Manual UPI</span>
+            </div>
+            <span class="set-card-sub">Automated checkout credentials &amp; fallback UPI</span>
+          </div>
+          <div class="set-grid">
+            <div class="fg"><label>WatchPay Auto Gateway (1=On, 0=Manual)</label><input type="number" name="watchpay_enabled" min="0" max="1" /></div>
+            <div class="fg"><label>WatchPay Base URL</label><input type="text" name="watchpay_base_url" placeholder="https://api.wataiglobal.com" /></div>
+            <div class="fg"><label>WatchPay Merchant ID (mch_id)</label><input type="text" name="watchpay_mch_id" placeholder="100225477" /></div>
+            <div class="fg"><label>WatchPay Payin Key</label><input type="text" name="watchpay_payin_key" /></div>
+            <div class="fg"><label>WatchPay Pay Type (101=Paytm, 102=UPI)</label><input type="text" name="watchpay_pay_type" placeholder="101" /></div>
+            <div class="fg"><label>Site Base URL (Optional Override)</label><input type="text" name="site_base_url" placeholder="https://yourdomain.com" /></div>
+            <div class="fg"><label>UPI ID (for Manual Recharge)</label><input type="text" name="upi_id" placeholder="e.g. 9234502187@mbkns" /></div>
+            <div class="fg"><label>UPI Payee Name</label><input type="text" name="upi_name" placeholder="AMUL Pay" /></div>
+          </div>
+        </div>
+
+        <!-- Card 4: Support & Announcement -->
+        <div class="set-card">
+          <div class="set-card-head">
+            <div class="set-card-title">
+              <span class="set-card-ico" style="background:#FEF3C7;color:#B45309;"><i class="fa-solid fa-bullhorn"></i></span>
+              <span>Support Links &amp; Announcement</span>
+            </div>
+            <span class="set-card-sub">Telegram links &amp; home popup notice</span>
+          </div>
+          <div class="set-grid">
+            <div class="fg"><label>Telegram Channel URL</label><input type="text" name="telegram_channel" /></div>
+            <div class="fg"><label>Telegram Support URL</label><input type="text" name="telegram_support" /></div>
+            <div class="fg" style="grid-column:1/-1;"><label>Announcement Text</label><textarea name="announcement_text" rows="3"></textarea></div>
+          </div>
+        </div>
+
+        <div class="set-save-bar">
+          <span style="font-size:12.5px;color:#64748b;"><i class="fa-solid fa-circle-info"></i> Changes take effect immediately for all users and new transactions.</span>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save All Settings</button>
+        </div>
+      </form>
+
+      <!-- Card 5: Custom Static QR Code -->
+      <div class="set-card" style="margin-top:16px;">
+        <div class="set-card-head">
+          <div class="set-card-title">
+            <span class="set-card-ico"><i class="fa-solid fa-qrcode"></i></span>
+            <span>Custom Static QR Code (Optional)</span>
+          </div>
+          <span class="set-card-sub">Used only when WatchPay Auto Gateway is turned off (0)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+          <img id="qrSettingsPreview" src="" style="width:90px;height:90px;border-radius:10px;border:1px solid #e2e8f0;object-fit:contain;display:none;" />
+          <input type="file" id="qrSettingsFile" accept="image/*" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="uploadCustomQr()">Upload QR</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removeCustomQr()">Remove Custom QR</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Plan Modal -->
+  <div class="modal-bg" id="planModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="planModalTitle">Add Plan</h3>
+        <button onclick="closePlanModal()" style="background:none;border:0;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <form id="planForm" class="form-grid" style="grid-template-columns:1fr 1fr;">
+        <input type="hidden" id="pmId" />
+        <div class="fg" style="grid-column:1/-1;"><label>Title</label><input type="text" id="pmTitle" required /></div>
+        <div class="fg"><label>Price (₹)</label><input type="number" id="pmPrice" required /></div>
+        <div class="fg"><label>Daily Income (₹)</label><input type="number" id="pmDaily" required /></div>
+        <div class="fg"><label>Cycle (Days)</label><input type="number" id="pmCycle" required /></div>
+        <div class="fg"><label>Total Income (₹)</label><input type="number" id="pmTotal" required /></div>
+        <div class="fg"><label>Category</label>
+          <select id="pmVip"><option value="no">Daily-income</option><option value="yes">Vip-income</option></select>
+        </div>
+        <div class="fg"><label>Status</label>
+          <select id="pmStatus"><option value="active">Active</option><option value="inactive">Inactive</option></select>
+        </div>
+        <div class="fg" style="grid-column:1/-1;">
+          <label>Plan Image</label>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;">
+            <img id="pmPreview" src="/assets/img/logo_a.png" alt="Preview" style="width:72px;height:72px;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" />
+            <div style="flex:1;min-width:180px;">
+              <input type="file" id="pmImageFile" accept="image/*" style="margin-bottom:6px;" onchange="previewPlanImage(this)" />
+              <div>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removePlanImage()">Delete / Remove Image</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closePlanModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User Balance / Edit Modal -->
+  <div class="modal-bg" id="userModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="userModalTitle">Edit User</h3>
+        <button onclick="closeUserModal()" style="background:none;border:0;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <form id="userForm" class="form-grid" style="grid-template-columns:1fr;">
+        <input type="hidden" id="umId" />
+        <div class="fg"><label>VIP Level</label><input type="text" id="umVip" /></div>
+        <div class="fg"><label>Status</label>
+          <select id="umStatus"><option value="active">Active</option><option value="banned">Banned</option></select>
+        </div>
+        <div class="fg"><label>Balance Adjustment (+ to add, - to deduct)</label><input type="number" step="0.01" id="umDelta" placeholder="e.g. 500 or -100" /></div>
+        <div class="fg"><label>Reason</label><input type="text" id="umReason" placeholder="Admin adjustment" /></div>
+        <div class="fg">
+          <label>Change Upline / Referred By <small id="umCurrentUpline" style="color:#64748b;font-weight:400;"></small></label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="umReferredBy" placeholder="ID, Phone, Code, or 'none'" />
+            <button type="button" class="btn btn-outline btn-sm" style="white-space:nowrap;" onclick="fillMasterUpline()">Master Admin</button>
+          </div>
+        </div>
+        <div class="fg"><label>Reset Login Password (optional, min 4 chars)</label><input type="text" id="umNewPassword" placeholder="Leave blank to keep current" /></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeUserModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Full User Details Modal -->
+  <div class="modal-bg" id="userDetailsModal">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3 id="udTitle">User Details</h3>
+        <button onclick="closeUserDetailsModal()" style="background:none;border:0;font-size:22px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="udBody">Loading user details...</div>
+    </div>
+  </div>
+
+  <div id="adminToast"></div>
+  <script>
+    function toast(msg) {
+      const t = document.getElementById('adminToast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._t);
+      t._t = setTimeout(() => { t.style.display = 'none'; }, 2500);
+    }
+    const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, { headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }, ...opts });
+      if (res.status === 401) { window.location.href = '/piksa-manage-area/login'; throw new Error('401'); }
+      return res.json();
+    }
+
+    let ADMIN_TZ_OFFSET_MIN = 0;
+    function getISTTodayStr(offsetDays = 0) {
+      const istMs = Date.now() + 330 * 60 * 1000 + offsetDays * 86400 * 1000;
+      return new Date(istMs).toISOString().slice(0, 10);
+    }
+    function fmtDate12(sqlStr) {
+      if (!sqlStr) return '—';
+      const s = String(sqlStr).trim();
+      const rawMs = Date.parse(s.includes('T') ? s : s.replace(' ', 'T') + 'Z');
+      if (Number.isNaN(rawMs)) return s;
+      const utcMs = rawMs - ADMIN_TZ_OFFSET_MIN * 60 * 1000;
+      return new Date(utcMs).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      });
+    }
+    function updateIstClock() {
+      const str = new Date().toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      }) + ' IST';
+      const c1 = document.getElementById('adminIstClock');
+      const c2 = document.getElementById('repClockBadge');
+      if (c1) c1.textContent = str;
+      if (c2) c2.textContent = str;
+    }
+    updateIstClock();
+    setInterval(updateIstClock, 1000);
+
+    function showSection(name, btn) {
+      document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
+      document.getElementById('sec-' + name).classList.add('active');
+      document.querySelectorAll('.sb-item').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (name === 'dashboard') loadStats();
+      if (name === 'users') loadUsers();
+      if (name === 'plans') loadPlans();
+      if (name === 'deposits') loadDeposits();
+      if (name === 'withdrawals') loadWithdrawals();
+      if (name === 'checkins') loadCodes();
+      if (name === 'reports') loadReports();
+      if (name === 'settings') loadSettings();
+    }
+
+    async function adminLogout() {
+      await fetch('/api/piksa-manage-area/logout', { method: 'POST' });
+      window.location.href = '/piksa-manage-area/login';
+    }
+
+    async function loadStats() {
+      const res = await api('/api/piksa-manage-area/stats');
+      if (!res.ok) return;
+      const s = res.stats;
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-lbl">Total Users</div><div class="kpi-val">${s.total_users}</div><div class="kpi-sub">${s.active_users} active</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Total User Balances</div><div class="kpi-val">${inr(s.total_balance)}</div><div class="kpi-sub">Platform wallet liability</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Approved Deposits</div><div class="kpi-val" style="color:#16a34a;">${inr(s.approved_deposits_amount)}</div><div class="kpi-sub">${s.approved_deposits_count} orders (${s.pending_deposits_count} pending)</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Approved Withdrawals</div><div class="kpi-val" style="color:#dc2626;">${inr(s.approved_withdrawals_amount)}</div><div class="kpi-sub">${s.approved_withdrawals_count} payouts (${s.pending_withdrawals_count} pending)</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">Active Investments</div><div class="kpi-val" style="color:#C81E2B;">${inr(s.active_investments_amount)}</div><div class="kpi-sub">${s.active_investments_count} active plans</div></div>
+      `;
+    }
+
+    async function runDailyIncome() {
+      const res = await api('/api/piksa-manage-area/credit-daily-income', { method: 'POST' });
+      toast(res.message || res.error);
+      loadStats();
+    }
+
+    let cachedUsers = [];
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function renderPager(elId, page, totalPages, total, fnName) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const p = Number(page || 1);
+      const tp = Math.max(1, Number(totalPages || 1));
+      const tot = Number(total || 0);
+      el.innerHTML = `
+        <span>Page <strong>${p}</strong> of <strong>${tp}</strong> (${tot} total)</span>
+        <div class="pager-btns">
+          <button type="button" class="btn btn-outline btn-sm" ${p <= 1 ? 'disabled' : ''} onclick="${fnName}(1)">First</button>
+          <button type="button" class="btn btn-outline btn-sm" ${p <= 1 ? 'disabled' : ''} onclick="${fnName}(${p - 1})">&laquo; Prev</button>
+          <button type="button" class="btn btn-outline btn-sm" ${p >= tp ? 'disabled' : ''} onclick="${fnName}(${p + 1})">Next &raquo;</button>
+          <button type="button" class="btn btn-outline btn-sm" ${p >= tp ? 'disabled' : ''} onclick="${fnName}(${tp})">Last</button>
+        </div>
+      `;
+    }
+
+    let usersPage = 1;
+    async function loadUsers(page) {
+      if (page) usersPage = page;
+      const q = document.getElementById('userSearch').value.trim();
+      const res = await api(`/api/piksa-manage-area/users?page=${usersPage}&limit=20&q=` + encodeURIComponent(q));
+      cachedUsers = res.users || [];
+      document.getElementById('usersTbody').innerHTML = cachedUsers.length
+        ? cachedUsers
+            .map(
+              (u) => `
+        <tr>
+          <td>#${u.id}</td>
+          <td>${esc(u.name)}</td>
+          <td>${esc(u.phone)}<br><small style="color:#64748b;">Code: ${esc(u.referral_code)}</small></td>
+          <td><code class="ud-pass-pill">${u.plain_password ? esc(u.plain_password) : '—'}</code></td>
+          <td>${esc(u.vip_level)}</td>
+          <td><strong>${inr(u.balance)}</strong></td>
+          <td>${inr(u.total_recharge)}</td>
+          <td>${inr(u.total_withdraw)}</td>
+          <td><span class="badge badge-${u.status}">${u.status}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="btn btn-outline btn-sm" onclick="openUserModal(${u.id})">Manage</button>
+              <button class="btn btn-primary btn-sm" onclick="openUserDetailsModal(${u.id})">User Details</button>
+            </div>
+          </td>
+        </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="10" style="text-align:center;color:#64748b;">No users found.</td></tr>';
+      renderPager('usersPager', res.page, res.total_pages, res.total, 'loadUsers');
+    }
+
+    function openUserModal(id) {
+      const u = cachedUsers.find((x) => x.id === id);
+      if (!u) return;
+      document.getElementById('umId').value = u.id;
+      document.getElementById('userModalTitle').textContent = `Manage User #${u.id} (${u.phone})`;
+      document.getElementById('umVip').value = u.vip_level;
+      document.getElementById('umStatus').value = u.status;
+      document.getElementById('umDelta').value = '';
+      document.getElementById('umReason').value = '';
+      document.getElementById('umReferredBy').value = '';
+      document.getElementById('umCurrentUpline').textContent = u.upline_phone ? `(Current: ${u.upline_phone})` : '(Current: Direct)';
+      document.getElementById('umNewPassword').value = '';
+      document.getElementById('userModal').classList.add('open');
+    }
+    async function fillMasterUpline() {
+      const res = await api('/api/piksa-manage-area/settings');
+      const phone = res?.settings?.master_upline_phone || '7013893166';
+      document.getElementById('umReferredBy').value = phone;
+    }
+    function closeUserModal() { document.getElementById('userModal').classList.remove('open'); }
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('umId').value;
+      const newPass = document.getElementById('umNewPassword').value.trim();
+      const res = await api('/api/piksa-manage-area/users/' + id, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          vip_level: document.getElementById('umVip').value.trim(),
+          status: document.getElementById('umStatus').value,
+          balance_delta: document.getElementById('umDelta').value,
+          balance_reason: document.getElementById('umReason').value.trim(),
+          referred_by_ref: document.getElementById('umReferredBy').value.trim(),
+        }),
+      });
+      if (!res.ok) {
+        toast(res.error || 'Failed to update user');
+        return;
+      }
+      if (newPass) {
+        const pRes = await api('/api/piksa-manage-area/users/' + id + '/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ new_password: newPass }),
+        });
+        if (!pRes.ok) {
+          toast(pRes.error || 'User updated, but password reset failed');
+          loadUsers();
+          return;
+        }
+      }
+      toast('User updated!');
+      closeUserModal();
+      loadUsers();
+    });
+
+    let activeUserDetails = null;
+    let udTeamLevel = 'all';
+    function closeUserDetailsModal() {
+      document.getElementById('userDetailsModal').classList.remove('open');
+    }
+    function switchUdTab(tabKey, btn) {
+      document.querySelectorAll('#userDetailsModal .ud-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('#userDetailsModal .ud-pane').forEach((p) => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const pane = document.getElementById('ud-pane-' + tabKey);
+      if (pane) pane.classList.add('active');
+    }
+    function setUdTeamLevel(level, btn) {
+      udTeamLevel = level;
+      document.querySelectorAll('#ud-pane-team .ud-level-pill').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderUdTeamRows();
+    }
+    let udWalletFilter = 'all';
+    function setUdWalletFilter(mode, btn) {
+      udWalletFilter = mode;
+      document.querySelectorAll('#ud-pane-wallet .ud-level-pill').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderUdWalletRows();
+    }
+    function renderUdWalletRows() {
+      if (!activeUserDetails) return;
+      const q = (document.getElementById('udWalletSearch')?.value || '').trim().toLowerCase();
+      const filtered = (activeUserDetails.transactions || []).filter((t) => {
+        if (udWalletFilter === 'admin' && t.type !== 'admin_adjust') return false;
+        if (udWalletFilter === 'credit' && t.direction !== 'credit') return false;
+        if (udWalletFilter === 'debit' && t.direction !== 'debit') return false;
+        if (!q) return true;
+        return (
+          String(t.id).includes(q) ||
+          String(t.type || '').toLowerCase().includes(q) ||
+          String(t.description || '').toLowerCase().includes(q) ||
+          String(t.created_at || '').toLowerCase().includes(q)
+        );
+      });
+      const tbody = document.getElementById('udWalletTbody');
+      if (!tbody) return;
+      tbody.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (t) => `
+          <tr>
+            <td>#${t.id}</td>
+            <td><span class="badge badge-${t.type === 'admin_adjust' ? 'pending' : t.direction === 'credit' ? 'active' : 'rejected'}">${esc(t.type)}</span></td>
+            <td><strong style="color:${t.direction === 'credit' ? '#166534' : '#991b1b'};">${t.direction === 'credit' ? '+' : '-'}${inr(t.amount)}</strong></td>
+            <td>${esc(t.description)}</td>
+            <td><small>${esc(fmtDate12(t.created_at))}</small></td>
+          </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="5" style="text-align:center;color:#64748b;">No wallet log entries found.</td></tr>';
+    }
+    function renderUdTeamRows() {
+      if (!activeUserDetails) return;
+      const q = (document.getElementById('udTeamSearch')?.value || '').trim().toLowerCase();
+      const filtered = (activeUserDetails.team || []).filter((m) => {
+        if (udTeamLevel !== 'all' && String(m.level) !== String(udTeamLevel)) return false;
+        if (!q) return true;
+        return (
+          String(m.id).includes(q) ||
+          String(m.name || '').toLowerCase().includes(q) ||
+          String(m.phone || '').toLowerCase().includes(q) ||
+          String(m.referral_code || '').toLowerCase().includes(q)
+        );
+      });
+      const tbody = document.getElementById('udTeamTbody');
+      if (!tbody) return;
+      tbody.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (m) => `
+          <tr>
+            <td>#${m.id}</td>
+            <td>${esc(m.name)}</td>
+            <td>${esc(m.phone)}<br><small style="color:#64748b;">Code: ${esc(m.referral_code)}</small></td>
+            <td><span class="badge badge-l${m.level}">Level ${m.level}</span></td>
+            <td><strong>${inr(m.approved_deposit)}</strong><br><small style="color:#64748b;">${m.deposit_count} deposit(s)</small></td>
+            <td>${m.plans_count} plan(s)<br><small style="color:#64748b;">${inr(m.total_invested)}</small></td>
+            <td><span class="badge badge-${m.status}">${m.status}</span></td>
+            <td><small>${esc(fmtDate12(m.created_at))}</small></td>
+          </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">No matching downline members found.</td></tr>';
+    }
+    async function openUserDetailsModal(id) {
+      document.getElementById('udTitle').textContent = `User #${id} — Complete Profile & History`;
+      document.getElementById('udBody').innerHTML = '<p style="padding:16px;color:#64748b;">Loading complete data...</p>';
+      document.getElementById('userDetailsModal').classList.add('open');
+      const res = await api('/api/piksa-manage-area/users/' + id + '/details');
+      if (!res.ok) {
+        document.getElementById('udBody').innerHTML = `<p style="color:#991b1b;">${esc(res.error || 'Failed to load user details.')}</p>`;
+        return;
+      }
+      activeUserDetails = res;
+      udTeamLevel = 'all';
+      udWalletFilter = 'all';
+      const u = res.user;
+      const s = res.summary || {};
+      const ts = res.team_summary || {};
+      const uplineText = res.upline ? `#${res.upline.id} ${esc(res.upline.name)} (${esc(res.upline.phone)})` : 'Direct (No Upline)';
+      document.getElementById('udTitle').textContent = `#${u.id} ${u.name} (${u.phone}) — Complete Details`;
+
+      document.getElementById('udBody').innerHTML = `
+        <div class="ud-meta-grid">
+          <div class="ud-meta-item"><small>User ID &amp; Name</small><strong>#${u.id} — ${esc(u.name)}</strong></div>
+          <div class="ud-meta-item"><small>Phone &amp; VIP</small><strong>${esc(u.phone)} (${esc(u.vip_level)})</strong></div>
+          <div class="ud-meta-item"><small>Login Password</small><strong class="ud-pass-pill">${u.plain_password ? esc(u.plain_password) : 'Not recorded (reset to set)'}</strong></div>
+          <div class="ud-meta-item"><small>Referral Code</small><strong>${esc(u.referral_code)}</strong></div>
+          <div class="ud-meta-item"><small>Referred By (Upline)</small><strong>${uplineText}</strong></div>
+          <div class="ud-meta-item"><small>Joined Date</small><strong>${esc(fmtDate12(u.created_at))}</strong></div>
+          <div class="ud-meta-item"><small>Withdrawable Balance</small><strong>${inr(u.balance)}</strong></div>
+          <div class="ud-meta-item"><small>Recharge Wallet</small><strong>${inr(u.total_recharge)}</strong></div>
+        </div>
+
+        <div class="ud-kpi-grid">
+          <div class="ud-kpi"><small>Total Approved Deposits</small><strong>${inr(s.total_approved_deposits)}</strong><span>${s.approved_deposits_count || 0} approved deposit(s)</span></div>
+          <div class="ud-kpi"><small>Total Withdrawals</small><strong>${inr(s.total_withdrawals_approved)}</strong><span>Pending: ${inr(s.total_withdrawals_pending)}</span></div>
+          <div class="ud-kpi"><small>Plans &amp; Daily Income</small><strong>${inr(s.active_daily_income)}/day</strong><span>${s.active_plans_count || 0} active / ${s.total_plans_count || 0} total (${inr(s.total_plans_invested)})</span></div>
+          <div class="ud-kpi"><small>Check-in Codes</small><strong>${inr(s.total_checkin_reward)}</strong><span>${s.total_checkin_count || 0} code(s) redeemed</span></div>
+          <div class="ud-kpi"><small>Team (L1+L2+L3)</small><strong>${ts.total_count || 0} members</strong><span>Team Deposits: ${inr(ts.total_deposit)}</span></div>
+        </div>
+
+        <div class="ud-tabs">
+          <button type="button" class="ud-tab active" onclick="switchUdTab('team', this)">Team / Downline (${ts.total_count || 0})</button>
+          <button type="button" class="ud-tab" onclick="switchUdTab('wallet', this)">Wallet Log (${(res.transactions || []).length})</button>
+          <button type="button" class="ud-tab" onclick="switchUdTab('plans', this)">Purchased Plans (${(res.plans || []).length})</button>
+          <button type="button" class="ud-tab" onclick="switchUdTab('deposits', this)">Deposits (${(res.deposits || []).length})</button>
+          <button type="button" class="ud-tab" onclick="switchUdTab('withdrawals', this)">Withdrawals (${(res.withdrawals || []).length})</button>
+          <button type="button" class="ud-tab" onclick="switchUdTab('checkins', this)">Check-ins &amp; Income (${(res.checkins || []).length})</button>
+        </div>
+
+        <div id="ud-pane-team" class="ud-pane active">
+          <div class="ud-team-bar">
+            <div class="ud-level-pills">
+              <button type="button" class="ud-level-pill active" onclick="setUdTeamLevel('all', this)">All (${ts.total_count || 0} · ${inr(ts.total_deposit)})</button>
+              <button type="button" class="ud-level-pill" onclick="setUdTeamLevel('1', this)">Level 1 (${ts.l1_count || 0} · ${inr(ts.l1_deposit)})</button>
+              <button type="button" class="ud-level-pill" onclick="setUdTeamLevel('2', this)">Level 2 (${ts.l2_count || 0} · ${inr(ts.l2_deposit)})</button>
+              <button type="button" class="ud-level-pill" onclick="setUdTeamLevel('3', this)">Level 3 (${ts.l3_count || 0} · ${inr(ts.l3_deposit)})</button>
+            </div>
+            <input type="text" class="search-box" id="udTeamSearch" placeholder="Search team ID, name, phone, code..." oninput="renderUdTeamRows()" style="min-width:220px;" />
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Phone / Code</th><th>Level</th><th>Approved Deposit</th><th>Plans</th><th>Status</th><th>Joined</th></tr></thead>
+              <tbody id="udTeamTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ud-pane-wallet" class="ud-pane">
+          <h4 style="margin-bottom:8px;font-size:13.5px;color:#8F1520;">Wallet Log</h4>
+          <div class="ud-meta-grid" style="margin-bottom:12px;">
+            <div class="ud-meta-item"><small>Admin Added (+)</small><strong style="color:#166534;">+${inr(s.total_admin_credited || 0)}</strong></div>
+            <div class="ud-meta-item"><small>Admin Deducted (-)</small><strong style="color:#991b1b;">-${inr(s.total_admin_deducted || 0)}</strong></div>
+            <div class="ud-meta-item"><small>Admin Adjustments</small><strong>${s.admin_adjust_count || 0} time(s)</strong></div>
+            <div class="ud-meta-item"><small>Direct Withdrawable (No VIP)</small><strong>${inr(u.commission_balance || 0)}</strong></div>
+          </div>
+          <div class="ud-team-bar">
+            <div class="ud-level-pills">
+              <button type="button" class="ud-level-pill active" onclick="setUdWalletFilter('all', this)">All (${(res.transactions || []).length})</button>
+              <button type="button" class="ud-level-pill" onclick="setUdWalletFilter('admin', this)">Admin Added / Deducted (${s.admin_adjust_count || 0})</button>
+              <button type="button" class="ud-level-pill" onclick="setUdWalletFilter('credit', this)">Credits (+)</button>
+              <button type="button" class="ud-level-pill" onclick="setUdWalletFilter('debit', this)">Debits (-)</button>
+            </div>
+            <input type="text" class="search-box" id="udWalletSearch" placeholder="Search wallet log..." oninput="renderUdWalletRows()" style="min-width:200px;" />
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Type</th><th>Amount</th><th>Reason / Description</th><th>Date &amp; Time</th></tr></thead>
+              <tbody id="udWalletTbody"></tbody>
+            </table>
+          </div>
+          ${(res.reassignment_logs || []).length
+            ? `<h4 style="margin:14px 0 8px;font-size:13.5px;color:#8F1520;">Upline Transfer Audit (Admin Only)</h4>
+               <div style="overflow-x:auto;">
+                 <table>
+                   <thead><tr><th>Rule</th><th>Old Upline</th><th>New Upline</th><th>Note</th><th>Date (IST)</th></tr></thead>
+                   <tbody>
+                     ${res.reassignment_logs.map((r) => `<tr>
+                       <td><span class="badge badge-pending">${esc(r.trigger_type)}</span></td>
+                       <td>${r.old_upline_phone ? esc(r.old_upline_phone) + ' (#' + r.old_upline_id + ')' : 'Direct'}</td>
+                       <td>${r.new_upline_phone ? esc(r.new_upline_phone) + ' (#' + r.new_upline_id + ')' : 'Direct'}</td>
+                       <td>${esc(r.note)}</td>
+                       <td><small>${esc(fmtDate12(r.created_at))}</small></td>
+                     </tr>`).join('')}
+                   </tbody>
+                 </table>
+               </div>`
+            : ''}
+        </div>
+
+        <div id="ud-pane-plans" class="ud-pane">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Plan</th><th>Amount</th><th>Daily</th><th>Progress</th><th>Earned</th><th>Status</th><th>Bought At</th></tr></thead>
+              <tbody>
+                ${(res.plans || []).length
+                  ? res.plans.map((p) => `<tr>
+                      <td>#${p.id}</td>
+                      <td><strong>${esc(p.plan_title)}</strong></td>
+                      <td>${inr(p.amount)}</td>
+                      <td>${inr(p.daily_income)}/day</td>
+                      <td>${p.days_credited}/${p.cycle_days} days</td>
+                      <td><strong>${inr(p.total_earned)}</strong></td>
+                      <td><span class="badge badge-${p.status}">${p.status}</span></td>
+                      <td><small>${esc(fmtDate12(p.created_at))}</small></td>
+                    </tr>`).join('')
+                  : '<tr><td colspan="8" style="text-align:center;color:#64748b;">No plans purchased yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ud-pane-deposits" class="ud-pane">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Gateway</th><th>Order / UTR</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody>
+                ${(res.deposits || []).length
+                  ? res.deposits.map((d) => `<tr>
+                      <td>#${d.id}</td>
+                      <td>${esc(d.gateway)}</td>
+                      <td><small>${esc(d.mch_order_no || '—')}<br>${esc(d.utr_ref || d.gateway_order_no || '')}</small></td>
+                      <td><strong>${inr(d.amount)}</strong></td>
+                      <td><span class="badge badge-${d.status}">${d.status}</span></td>
+                      <td><small>${esc(fmtDate12(d.created_at))}</small></td>
+                    </tr>`).join('')
+                  : '<tr><td colspan="6" style="text-align:center;color:#64748b;">No deposits found.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ud-pane-withdrawals" class="ud-pane">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Amount</th><th>Fee</th><th>Net</th><th>Bank Details</th><th>Status</th><th>Date</th></tr></thead>
+              <tbody>
+                ${(res.withdrawals || []).length
+                  ? res.withdrawals.map((w) => `<tr>
+                      <td>#${w.id}</td>
+                      <td>${inr(w.amount)}</td>
+                      <td>${inr(w.fee)}</td>
+                      <td><strong>${inr(w.net_amount)}</strong></td>
+                      <td><small>${esc(w.realname)}<br>${esc(w.bank_account)} (${esc(w.ifsc)})</small></td>
+                      <td><span class="badge badge-${w.status}">${w.status}</span></td>
+                      <td><small>${esc(fmtDate12(w.created_at))}</small></td>
+                    </tr>`).join('')
+                  : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No withdrawals found.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="ud-pane-checkins" class="ud-pane">
+          <h4 style="margin-bottom:8px;font-size:13.5px;color:#8F1520;">Check-in Codes Redeemed (${(res.checkins || []).length})</h4>
+          <div style="overflow-x:auto;margin-bottom:16px;">
+            <table>
+              <thead><tr><th>ID</th><th>Code</th><th>Reward</th><th>Date</th></tr></thead>
+              <tbody>
+                ${(res.checkins || []).length
+                  ? res.checkins.map((c) => `<tr>
+                      <td>#${c.id}</td>
+                      <td><code class="ud-pass-pill">${esc(c.code)}</code></td>
+                      <td><strong>${inr(c.reward)}</strong></td>
+                      <td><small>${esc(fmtDate12(c.created_at))}</small></td>
+                    </tr>`).join('')
+                  : '<tr><td colspan="4" style="text-align:center;color:#64748b;">No check-in codes redeemed.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <h4 style="margin-bottom:8px;font-size:13.5px;color:#8F1520;">Income &amp; Ledger History (Daily Income: ${inr(s.total_daily_income_credited)} · Commission: ${inr(s.total_commission_earned)})</h4>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Type</th><th>Description</th><th>Amount</th><th>Date</th></tr></thead>
+              <tbody>
+                ${(res.transactions || []).length
+                  ? res.transactions.map((t) => `<tr>
+                      <td><span class="badge badge-${t.direction === 'credit' ? 'active' : 'pending'}">${esc(t.type)}</span></td>
+                      <td>${esc(t.description)}</td>
+                      <td><strong>${t.direction === 'credit' ? '+' : '-'}${inr(t.amount)}</strong></td>
+                      <td><small>${esc(fmtDate12(t.created_at))}</small></td>
+                    </tr>`).join('')
+                  : '<tr><td colspan="4" style="text-align:center;color:#64748b;">No transactions recorded.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      renderUdTeamRows();
+      renderUdWalletRows();
+    }
+
+    let cachedPlans = [];
+    async function loadPlans() {
+      const res = await api('/api/piksa-manage-area/plans');
+      cachedPlans = res.plans || [];
+      document.getElementById('plansTbody').innerHTML = cachedPlans
+        .map(
+          (p) => `
+        <tr>
+          <td>#${p.id}</td>
+          <td><img src="${p.image_url}" style="width:40px;height:40px;border-radius:6px;object-fit:cover;" /></td>
+          <td><strong>${p.title}</strong></td>
+          <td>${p.is_vip === 'yes' ? 'VIP' : 'Daily'}</td>
+          <td>${inr(p.price)}</td>
+          <td>${inr(p.daily_income)}</td>
+          <td>${p.cycle_days}d</td>
+          <td>${inr(p.total_income)}</td>
+          <td><span class="badge badge-${p.status}">${p.status}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="openPlanModal(${p.id})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePlan(${p.id})">Del</button>
+          </td>
+        </tr>`
+        )
+        .join('');
+    }
+
+    let removeImageFlag = false;
+
+    function previewPlanImage(input) {
+      if (input.files && input.files[0]) {
+        removeImageFlag = false;
+        const reader = new FileReader();
+        reader.onload = (e) => { document.getElementById('pmPreview').src = e.target.result; };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function removePlanImage() {
+      removeImageFlag = true;
+      document.getElementById('pmImageFile').value = '';
+      document.getElementById('pmPreview').src = '/assets/img/logo_a.png';
+      toast('Image marked for removal. Click Save Plan to apply.');
+    }
+
+    function openPlanModal(id = null) {
+      const p = id ? cachedPlans.find((x) => x.id === id) : null;
+      removeImageFlag = false;
+      document.getElementById('planModalTitle').textContent = p ? `Edit Plan #${p.id}` : 'Add New Plan';
+      document.getElementById('pmId').value = p ? p.id : '';
+      document.getElementById('pmTitle').value = p ? p.title : '';
+      document.getElementById('pmPrice').value = p ? p.price : '';
+      document.getElementById('pmDaily').value = p ? p.daily_income : '';
+      document.getElementById('pmCycle').value = p ? p.cycle_days : '';
+      document.getElementById('pmTotal').value = p ? p.total_income : '';
+      document.getElementById('pmVip').value = p ? p.is_vip : 'no';
+      document.getElementById('pmStatus').value = p ? p.status : 'active';
+      document.getElementById('pmImageFile').value = '';
+      document.getElementById('pmPreview').src = p ? p.image_url : '/assets/img/logo_a.png';
+      document.getElementById('planModal').classList.add('open');
+    }
+    function closePlanModal() { document.getElementById('planModal').classList.remove('open'); }
+    document.getElementById('planForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('pmId').value;
+      const fd = new FormData();
+      fd.append('title', document.getElementById('pmTitle').value);
+      fd.append('price', document.getElementById('pmPrice').value);
+      fd.append('daily_income', document.getElementById('pmDaily').value);
+      fd.append('cycle_days', document.getElementById('pmCycle').value);
+      fd.append('total_income', document.getElementById('pmTotal').value);
+      fd.append('is_vip', document.getElementById('pmVip').value);
+      fd.append('status', document.getElementById('pmStatus').value);
+      if (removeImageFlag) fd.append('remove_image', '1');
+      const fileInp = document.getElementById('pmImageFile');
+      if (fileInp.files && fileInp.files[0]) {
+        fd.append('image', fileInp.files[0]);
+      }
+
+      const raw = await fetch(id ? `/api/piksa-manage-area/plans/${id}` : '/api/piksa-manage-area/plans', {
+        method: id ? 'PUT' : 'POST',
+        body: fd,
+      });
+      if (raw.status === 401) { window.location.href = '/piksa-manage-area/login'; return; }
+      const res = await raw.json();
+      toast(res.ok ? 'Plan saved!' : res.error);
+      closePlanModal();
+      loadPlans();
+    });
+    async function deletePlan(id) {
+      if (!confirm('Delete or deactivate this plan?')) return;
+      const res = await api('/api/piksa-manage-area/plans/' + id, { method: 'DELETE' });
+      toast(res.message || res.error);
+      loadPlans();
+    }
+
+    let depositsPage = 1;
+    async function loadDeposits(page) {
+      if (page) depositsPage = page;
+      const st = document.getElementById('depFilter').value;
+      const q = (document.getElementById('depSearch')?.value || '').trim();
+      const res = await api(
+        `/api/piksa-manage-area/deposits?page=${depositsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
+      );
+      const rows = res.deposits || [];
+      document.getElementById('depositsTbody').innerHTML = rows.length
+        ? rows
+            .map(
+              (d) => `
+        <tr>
+          <td>#${d.id}</td>
+          <td>${esc(d.user_phone)} <small>(#${d.user_id})</small></td>
+          <td><strong>${inr(d.amount)}</strong></td>
+          <td>${esc(String(d.gateway || '').toUpperCase())}</td>
+          <td>${esc(d.utr_ref || d.gateway_order_no || '-')}<br><small style="color:#64748b;">${esc(d.mch_order_no || '')}</small></td>
+          <td><span class="badge badge-${d.status}">${d.status}</span></td>
+          <td><small>${esc(fmtDate12(d.created_at))}</small></td>
+          <td><small style="color:#64748b;">${esc(d.admin_note || (d.status === 'pending' ? 'Awaiting gateway callback' : '-'))}</small></td>
+        </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">No deposits found.</td></tr>';
+      renderPager('depositsPager', res.page, res.total_pages, res.total, 'loadDeposits');
+    }
+
+    let withdrawalsPage = 1;
+    async function loadWithdrawals(page) {
+      if (page) withdrawalsPage = page;
+      const st = document.getElementById('wdFilter').value;
+      const q = (document.getElementById('wdSearch')?.value || '').trim();
+      const res = await api(
+        `/api/piksa-manage-area/withdrawals?page=${withdrawalsPage}&limit=20&status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`
+      );
+      const rows = res.withdrawals || [];
+      document.getElementById('withdrawalsTbody').innerHTML = rows.length
+        ? rows
+            .map(
+              (w) => `
+        <tr>
+          <td>#${w.id}</td>
+          <td>${esc(w.user_phone)} <small>(#${w.user_id})</small></td>
+          <td><strong>${inr(w.amount)}</strong></td>
+          <td>${inr(w.net_amount)}</td>
+          <td><small>${esc(w.realname)}<br>${esc(w.bank_account)} (${esc(w.ifsc)})</small></td>
+          <td><span class="badge badge-${w.status}">${w.status}</span></td>
+          <td><small>${esc(fmtDate12(w.created_at))}</small></td>
+          <td>
+            ${
+              w.status === 'pending'
+                ? `<button class="btn btn-success btn-sm" onclick="actWithdraw(${w.id},'approve')">Approve</button>
+                   <button class="btn btn-danger btn-sm" onclick="actWithdraw(${w.id},'reject')">Reject</button>`
+                : `<small style="color:#64748b;">${esc(w.admin_note || '-')}</small>`
+            }
+          </td>
+        </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">No withdrawals found.</td></tr>';
+      renderPager('withdrawalsPager', res.page, res.total_pages, res.total, 'loadWithdrawals');
+    }
+    async function actWithdraw(id, action) {
+      const res = await api(`/api/piksa-manage-area/withdrawals/${id}/${action}`, { method: 'POST' });
+      toast(res.message || res.error);
+      loadWithdrawals();
+    }
+
+    async function loadCodes() {
+      const res = await api('/api/piksa-manage-area/checkin-codes');
+      document.getElementById('codesTbody').innerHTML = (res.codes || [])
+        .map(
+          (c) => `
+        <tr>
+          <td>#${c.id}</td>
+          <td><strong>${c.code}</strong></td>
+          <td>${c.fixed_reward ? inr(c.fixed_reward) + ' (Fixed)' : `${inr(c.min_reward)} - ${inr(c.max_reward)}`}</td>
+          <td><span class="badge badge-${c.is_active ? 'active' : 'inactive'}">${c.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td><button class="btn btn-outline btn-sm" onclick="toggleCode(${c.id})">Toggle</button></td>
+        </tr>`
+        )
+        .join('');
+    }
+    document.getElementById('newCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await api('/api/piksa-manage-area/checkin-codes', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: document.getElementById('ccCode').value,
+          min_reward: document.getElementById('ccMin').value,
+          max_reward: document.getElementById('ccMax').value,
+          fixed_reward: document.getElementById('ccFixed').value || null,
+        }),
+      });
+      toast(res.ok ? 'Check-in code created!' : res.error);
+      if (res.ok) { document.getElementById('ccCode').value = ''; loadCodes(); }
+    });
+    async function toggleCode(id) {
+      await api('/api/piksa-manage-area/checkin-codes/' + id, { method: 'PATCH' });
+      loadCodes();
+    }
+
+    let repPlanPage = 1;
+    let repRepeatPage = 1;
+    let repTeamPage = 1;
+    let repTransferPage = 1;
+    let repInitialized = false;
+
+    function setReportRange(preset, btn) {
+      document.querySelectorAll('#repQuickPills .ud-level-pill').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const today = getISTTodayStr(0);
+      let from = today;
+      let to = today;
+      if (preset === 'yesterday') {
+        from = getISTTodayStr(-1);
+        to = from;
+      } else if (preset === '7d') {
+        from = getISTTodayStr(-6);
+      } else if (preset === 'month') {
+        from = today.slice(0, 8) + '01';
+      } else if (preset === 'all') {
+        from = '2025-01-01';
+      }
+      document.getElementById('repFrom').value = from;
+      document.getElementById('repTo').value = to;
+      loadReports(true);
+    }
+
+    function switchReportTab(tabKey, btn) {
+      document.querySelectorAll('#repSubTabs .ud-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('#sec-reports .ud-pane').forEach((p) => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const pane = document.getElementById('rep-pane-' + tabKey);
+      if (pane) pane.classList.add('active');
+    }
+
+    async function loadReports(resetPages = false) {
+      if (!repInitialized) {
+        const today = getISTTodayStr(0);
+        document.getElementById('repFrom').value = today;
+        document.getElementById('repTo').value = today;
+        repInitialized = true;
+      }
+      const from = document.getElementById('repFrom').value || getISTTodayStr(0);
+      const to = document.getElementById('repTo').value || getISTTodayStr(0);
+      const sub = document.getElementById('repRangeSubtitle');
+      if (sub) sub.textContent = from === to ? `Showing IST Date: ${from}` : `Showing IST Range: ${from} to ${to}`;
+      const res = await api(`/api/piksa-manage-area/reports/summary?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      if (!res.ok) return;
+      const s = res.summary;
+      const netColor = Number(s.net_cashflow || 0) >= 0 ? '#16a34a' : '#dc2626';
+      document.getElementById('reportSummaryGrid').innerHTML = `
+        <div class="rep-kpi-card green">
+          <div class="rep-kpi-head"><span>Approved Deposits</span><i class="fa-solid fa-arrow-down" style="color:#16a34a;"></i></div>
+          <div class="rep-kpi-val" style="color:#16a34a;">${inr(s.approved_deposits.total)}</div>
+          <div class="rep-kpi-meta"><span><strong>${s.approved_deposits.cnt}</strong> approved</span><span>·</span><span>${s.pending_deposits.cnt} pending</span><span>·</span><span>${s.failed_deposits.cnt} failed</span></div>
+        </div>
+        <div class="rep-kpi-card red">
+          <div class="rep-kpi-head"><span>Approved Withdrawals</span><i class="fa-solid fa-arrow-up" style="color:#dc2626;"></i></div>
+          <div class="rep-kpi-val" style="color:#dc2626;">${inr(s.approved_withdrawals.total)}</div>
+          <div class="rep-kpi-meta"><span><strong>${s.approved_withdrawals.cnt}</strong> payouts</span><span>·</span><span>${s.pending_withdrawals.cnt} pending</span><span>·</span><span>Fee: ${inr(s.approved_withdrawals.total_fee)}</span></div>
+        </div>
+        <div class="rep-kpi-card">
+          <div class="rep-kpi-head"><span>Net Cashflow</span><i class="fa-solid fa-scale-balanced" style="color:#C81E2B;"></i></div>
+          <div class="rep-kpi-val" style="color:${netColor};">${inr(s.net_cashflow)}</div>
+          <div class="rep-kpi-meta"><span>Deposits − Withdrawals</span></div>
+        </div>
+        <div class="rep-kpi-card indigo">
+          <div class="rep-kpi-head"><span>Users &amp; Plan Sales</span><i class="fa-solid fa-users" style="color:#4f46e5;"></i></div>
+          <div class="rep-kpi-val">${s.new_users} <small style="font-size:13px;font-weight:600;color:#64748b;">new users</small></div>
+          <div class="rep-kpi-meta"><span>Plans: <strong>${inr(s.plan_sales.total)}</strong> (${s.plan_sales.cnt})</span><span>·</span><span>L1 Comm: ${inr(s.commissions_paid.total)}</span></div>
+        </div>
+      `;
+
+      const plans = res.plan_breakdown || [];
+      const vipAndRec = plans.filter((p) => p.is_vip === 'yes' || p.badge === 'Recommended');
+      document.getElementById('reportVipHighlights').innerHTML = vipAndRec
+        .map(
+          (p) => `
+          <div class="rep-vip-chip" onclick="filterReportByPlan(${p.id})">
+            ${esc(p.title)}: <strong>${p.buyers_count} user(s)</strong> (${inr(p.total_amount)})
+          </div>`
+        )
+        .join('');
+
+      document.getElementById('reportPlanTableBody').innerHTML = plans
+        .map(
+          (p) => `
+          <tr style="cursor:pointer;" onclick="filterReportByPlan(${p.id})">
+            <td><strong>${esc(p.title)}</strong></td>
+            <td><span class="badge badge-${p.is_vip === 'yes' ? 'pending' : p.badge === 'Recommended' ? 'approved' : 'active'}">${p.is_vip === 'yes' ? 'VIP' : p.badge ? esc(p.badge) : 'Daily'}</span></td>
+            <td>${inr(p.price)}</td>
+            <td><strong>${p.buyers_count}</strong></td>
+            <td>${p.purchase_count}</td>
+            <td><strong style="color:#8F1520;">${inr(p.total_amount)}</strong></td>
+          </tr>`
+        )
+        .join('');
+
+      const sel = document.getElementById('repPlanSelect');
+      const prevVal = sel.value;
+      sel.innerHTML =
+        '<option value="">All Plans (VIP &amp; Daily)</option>' +
+        plans.map((p) => `<option value="${p.id}">${esc(p.title)} (${inr(p.price)}) — ${p.buyers_count} buyer(s)</option>`).join('');
+      if (prevVal) sel.value = prevVal;
+
+      const rs = res.repeat_summary || {};
+      const totRec = Math.max(1, Number(rs.total_rechargers || 0));
+      document.getElementById('repTotalRechargersLbl').textContent = `${rs.total_rechargers || 0} recharging user(s)`;
+      const pct = (n) => Math.round(((Number(n || 0)) / totRec) * 100);
+      document.getElementById('reportRepeatFunnel').innerHTML = `
+        <div class="rep-funnel-row">
+          <div class="rep-funnel-top"><span>1st Time Recharge Only</span><span>${rs.once_count || 0} user(s) (${pct(rs.once_count)}%)</span></div>
+          <div class="rep-bar-track"><div class="rep-bar-fill" style="width:${pct(rs.once_count)}%;background:#64748b;"></div></div>
+        </div>
+        <div class="rep-funnel-row">
+          <div class="rep-funnel-top"><span>2 Times Recharge</span><span>${rs.twice_count || 0} user(s) (${pct(rs.twice_count)}%)</span></div>
+          <div class="rep-bar-track"><div class="rep-bar-fill" style="width:${pct(rs.twice_count)}%;background:#d97706;"></div></div>
+        </div>
+        <div class="rep-funnel-row">
+          <div class="rep-funnel-top"><span>3+ Times Repeat Rechargers</span><span>${rs.three_plus_count || 0} user(s) (${pct(rs.three_plus_count)}%)</span></div>
+          <div class="rep-bar-track"><div class="rep-bar-fill" style="width:${pct(rs.three_plus_count)}%;"></div></div>
+        </div>
+        <div class="rep-highlight-box">
+          <div>
+            <small style="display:block;font-size:11px;color:#9B1622;font-weight:700;text-transform:uppercase;">Repeat Recharge Revenue (2+ Times)</small>
+            <strong style="font-size:16px;color:#8F1520;">${rs.repeat_2_plus_count || 0} repeat user(s)</strong>
+          </div>
+          <strong style="font-size:19px;color:#16a34a;">${inr(rs.repeat_2_plus_amount || 0)}</strong>
+        </div>
+      `;
+
+      document.getElementById('reportTxTbody').innerHTML = (s.transactions_by_type || []).length
+        ? s.transactions_by_type
+            .map((t) => `<tr><td>${esc(t.type)}</td><td>${esc(t.direction)}</td><td>${t.cnt}</td><td><strong>${inr(t.total)}</strong></td></tr>`)
+            .join('')
+        : '<tr><td colspan="4" style="text-align:center;color:#64748b;">No transactions in selected date range.</td></tr>';
+
+      await Promise.all([
+        loadReportPlanBuyers(resetPages ? 1 : repPlanPage),
+        loadReportRepeatRecharges(resetPages ? 1 : repRepeatPage),
+        loadReportTeamDeposits(resetPages ? 1 : repTeamPage),
+        loadReportTeamTransfers(resetPages ? 1 : repTransferPage),
+      ]);
+    }
+
+    function filterReportByPlan(planId) {
+      document.getElementById('repPlanSelect').value = String(planId);
+      const firstTabBtn = document.querySelector('#repSubTabs .ud-tab');
+      switchReportTab('plans', firstTabBtn);
+      loadReportPlanBuyers(1);
+    }
+
+    async function loadReportPlanBuyers(page) {
+      if (page) repPlanPage = page;
+      const from = document.getElementById('repFrom').value || getISTTodayStr(0);
+      const to = document.getElementById('repTo').value || getISTTodayStr(0);
+      const planId = document.getElementById('repPlanSelect').value;
+      const q = document.getElementById('repPlanSearch').value.trim();
+      const res = await api(
+        `/api/piksa-manage-area/reports/plan-buyers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&plan_id=${encodeURIComponent(planId)}&q=${encodeURIComponent(q)}&page=${repPlanPage}&limit=20`
+      );
+      const rows = res.rows || [];
+      document.getElementById('repPlanBuyersTbody').innerHTML = rows.length
+        ? rows
+            .map(
+              (r) => `
+          <tr>
+            <td>#${r.id}</td>
+            <td>${esc(r.user_name)}<br><small style="color:#64748b;">${esc(r.user_phone)} (#${r.user_id})</small></td>
+            <td><strong>${esc(r.plan_title)}</strong></td>
+            <td><span class="badge badge-${r.is_vip === 'yes' ? 'pending' : 'active'}">${r.is_vip === 'yes' ? 'VIP' : 'Daily'}</span></td>
+            <td><strong>${inr(r.amount)}</strong></td>
+            <td>${inr(r.daily_income)}/day</td>
+            <td>${r.days_credited}/${r.cycle_days}d</td>
+            <td><small>${esc(fmtDate12(r.created_at))}</small></td>
+            <td><button type="button" class="btn btn-primary btn-sm" onclick="openUserDetailsModal(${r.user_id})">User Details</button></td>
+          </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="9" style="text-align:center;color:#64748b;">No plan purchases found for this filter.</td></tr>';
+      renderPager('repPlanBuyersPager', res.page, res.total_pages, res.total, 'loadReportPlanBuyers');
+    }
+
+    async function loadReportRepeatRecharges(page) {
+      if (page) repRepeatPage = page;
+      const from = document.getElementById('repFrom').value || getISTTodayStr(0);
+      const to = document.getElementById('repTo').value || getISTTodayStr(0);
+      const minCount = document.getElementById('repRepeatFilter').value;
+      const q = document.getElementById('repRepeatSearch').value.trim();
+      const res = await api(
+        `/api/piksa-manage-area/reports/repeat-recharges?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&min_count=${encodeURIComponent(minCount)}&q=${encodeURIComponent(q)}&page=${repRepeatPage}&limit=20`
+      );
+      const rows = res.rows || [];
+      document.getElementById('repRepeatTbody').innerHTML = rows.length
+        ? rows
+            .map(
+              (r) => `
+          <tr>
+            <td>${esc(r.user_name)}<br><small style="color:#64748b;">${esc(r.user_phone)} (#${r.user_id})</small></td>
+            <td>${esc(r.vip_level)}</td>
+            <td><span class="badge badge-${r.deposit_count >= 2 ? 'approved' : 'pending'}">${r.deposit_count}x Recharge</span></td>
+            <td><strong>${inr(r.total_deposited)}</strong></td>
+            <td><small>${esc(fmtDate12(r.first_deposit_at))}</small></td>
+            <td><small>${esc(fmtDate12(r.last_deposit_at))}</small></td>
+            <td><button type="button" class="btn btn-primary btn-sm" onclick="openUserDetailsModal(${r.user_id})">User Details</button></td>
+          </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No matching recharge records found.</td></tr>';
+      renderPager('repRepeatPager', res.page, res.total_pages, res.total, 'loadReportRepeatRecharges');
+    }
+
+    async function loadReportTeamDeposits(page) {
+      if (page) repTeamPage = page;
+      const from = document.getElementById('repFrom').value || getISTTodayStr(0);
+      const to = document.getElementById('repTo').value || getISTTodayStr(0);
+      const level = document.getElementById('repTeamLevel').value;
+      const q = document.getElementById('repTeamSearch').value.trim();
+      const res = await api(
+        `/api/piksa-manage-area/reports/team-deposits?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&level=${encodeURIComponent(level)}&q=${encodeURIComponent(q)}&page=${repTeamPage}&limit=20`
+      );
+      const rows = res.rows || [];
+      document.getElementById('repTeamTbody').innerHTML = rows.length
+        ? rows
+            .map(
+              (r) => `
+          <tr>
+            <td>${esc(r.user_name)}<br><small style="color:#64748b;">${esc(r.user_phone)} (#${r.user_id})</small></td>
+            <td><strong>${inr(r.l1_deposits)}</strong><br><small style="color:#64748b;">${r.l1_members} member(s)</small></td>
+            <td><strong>${inr(r.l2_deposits)}</strong><br><small style="color:#64748b;">${r.l2_members} member(s)</small></td>
+            <td><strong>${inr(r.l3_deposits)}</strong><br><small style="color:#64748b;">${r.l3_members} member(s)</small></td>
+            <td><strong style="color:#16a34a;">${inr(Number(r.l1_deposits) + Number(r.l2_deposits) + Number(r.l3_deposits))}</strong></td>
+            <td><strong style="color:#C81E2B;">${inr(r.commission_earned)}</strong></td>
+            <td><button type="button" class="btn btn-primary btn-sm" onclick="openUserDetailsModal(${r.user_id})">User Details</button></td>
+          </tr>`
+            )
+            .join('')
+        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No team deposit activity found for this filter.</td></tr>';
+      renderPager('repTeamPager', res.page, res.total_pages, res.total, 'loadReportTeamDeposits');
+    }
+
+    async function loadReportTeamTransfers(page) {
+      if (page) repTransferPage = page;
+      const from = document.getElementById('repFrom').value || getISTTodayStr(0);
+      const to = document.getElementById('repTo').value || getISTTodayStr(0);
+      const trigger = document.getElementById('repTransferTrigger').value;
+      const q = document.getElementById('repTransferSearch').value.trim();
+      const res = await api(
+        `/api/piksa-manage-area/reports/team-transfers?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&trigger=${encodeURIComponent(trigger)}&q=${encodeURIComponent(q)}&page=${repTransferPage}&limit=20`
+      );
+      const s = res.summary || {};
+      document.getElementById('repTransferSummary').innerHTML =
+        `Transfers: <strong style="color:#0f172a;">${s.total_transfers || 0}</strong> (Auto: <strong style="color:#C81E2B;">${s.auto_count || 0}</strong> | Manual: <strong style="color:#1d4ed8;">${s.manual_count || 0}</strong>) &bull; Total Deposits: <strong style="color:#16a34a;">${inr(s.total_deposits || 0)}</strong>`;
+      const rows = res.rows || [];
+      document.getElementById('repTransferTbody').innerHTML = rows.length
+        ? rows
+            .map((r) => {
+              const oldTxt = r.old_upline_id
+                ? `${esc(r.old_upline_name || 'User')}<br><small style="color:#64748b;">${esc(r.old_upline_phone || '')} (#${r.old_upline_id})</small>`
+                : '<span style="color:#64748b;">Direct / None</span>';
+              const newTxt = r.new_upline_id
+                ? `${esc(r.new_upline_name || 'User')}<br><small style="color:#64748b;">${esc(r.new_upline_phone || '')} (#${r.new_upline_id})</small>`
+                : '<span style="color:#64748b;">None</span>';
+              const isManual = r.trigger_type === 'manual';
+              const isGwb = r.trigger_type === 'gateway_b';
+              const badge = isManual
+                ? '<span class="badge" style="background:#dbeafe;color:#1d4ed8;">Manual</span>'
+                : isGwb
+                  ? '<span class="badge" style="background:#f3e8ff;color:#7e22ce;">Auto (Gateway B)</span>'
+                  : `<span class="badge" style="background:#F9EBEB;color:#C81E2B;">Auto (${esc(r.trigger_type)})</span>`;
+              const depSub = !isGwb && r.trigger_deposit_amount > 0 ? `<br><small style="color:#64748b;">Trigger: ${inr(r.trigger_deposit_amount)}</small>` : '';
+              const depCell = isGwb
+                ? '<span style="color:#64748b;font-size:12px;">— (Gateway B)</span>'
+                : `<strong style="color:#16a34a;">${inr(r.total_deposited)}</strong>${depSub}`;
+              return `
+                <tr>
+                  <td><strong>${esc(r.user_name)}</strong> <small style="color:#64748b;">(${esc(r.user_vip || 'VIP0')})</small><br><small style="color:#64748b;">${esc(r.user_phone)} (#${r.user_id})</small></td>
+                  <td>${oldTxt}</td>
+                  <td>${newTxt}</td>
+                  <td>${depCell}</td>
+                  <td>${badge}</td>
+                  <td>${fmtDateIST(r.created_at)}</td>
+                  <td><button type="button" class="btn btn-primary btn-sm" onclick="openUserDetailsModal(${r.user_id})">User Details</button></td>
+                </tr>`;
+            })
+            .join('')
+        : '<tr><td colspan="7" style="text-align:center;color:#64748b;">No user transfers found for this filter.</td></tr>';
+      renderPager('repTransferPager', res.page, res.total_pages, res.total, 'loadReportTeamTransfers');
+    }
+
+    async function loadSettings() {
+      const res = await api('/api/piksa-manage-area/settings');
+      if (!res.ok) return;
+      const form = document.getElementById('settingsForm');
+      function to12hDisplay(val, fallback) {
+        const s = String(val ?? '').trim().toUpperCase();
+        if (/^\d{1,2}:[0-5]\d\s*(AM|PM)$/.test(s)) return s;
+        let h = 7, m = 0;
+        if (/^\d{1,2}:[0-5]\d$/.test(s)) {
+          [h, m] = s.split(':').map(Number);
+        } else if (/^\d{1,2}$/.test(s)) {
+          h = Math.min(23, Math.max(0, parseInt(s, 10)));
+        } else return fallback;
+        const mer = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${mer}`;
+      }
+      for (const [k, v] of Object.entries(res.settings)) {
+        if (form.elements[k]) {
+          if (k === 'withdrawal_start_hour') form.elements[k].value = to12hDisplay(v, '07:00 AM');
+          else if (k === 'withdrawal_end_hour') form.elements[k].value = to12hDisplay(v, '06:00 PM');
+          else form.elements[k].value = v;
+        }
+      }
+      const prev = document.getElementById('qrSettingsPreview');
+      if (res.settings.upi_qr_image) {
+        prev.src = res.settings.upi_qr_image;
+        prev.style.display = 'block';
+      } else {
+        prev.style.display = 'none';
+      }
+    }
+    async function uploadCustomQr() {
+      const fileInp = document.getElementById('qrSettingsFile');
+      if (!fileInp.files || !fileInp.files[0]) return toast('Select a QR image first');
+      const fd = new FormData();
+      fd.append('qr_image', fileInp.files[0]);
+      const res = await fetch('/api/piksa-manage-area/settings/qr', { method: 'POST', body: fd }).then((r) => r.json());
+      toast(res.ok ? 'Custom QR uploaded!' : res.error);
+      loadSettings();
+    }
+    async function removeCustomQr() {
+      const res = await api('/api/piksa-manage-area/settings/qr', { method: 'POST', body: JSON.stringify({ remove_qr: '1' }) });
+      toast(res.ok ? 'Custom QR removed (using dynamic UPI QR).' : res.error);
+      loadSettings();
+    }
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {};
+      new FormData(e.target).forEach((v, k) => { body[k] = v; });
+      const res = await api('/api/piksa-manage-area/settings', { method: 'PUT', body: JSON.stringify(body) });
+      toast(res.ok ? 'Settings saved!' : res.error);
+    });
+
+    (async function initAdminBoot() {
+      const me = await api('/api/piksa-manage-area/me');
+      if (me && me.ok) {
+        ADMIN_TZ_OFFSET_MIN = Number(me.mysql_offset_min || 0);
+      }
+      loadStats();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Withdraw Balance | AMUL</title>
+  <link rel="icon" href="/assets/img/logo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="/assets/css/common.css" />
+  <style>
+    .wrap { padding: 14px; }
+    .bal-card {
+      background: linear-gradient(135deg, #731019 0%, #B01B27 55%, #C81E2B 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 22px rgba(143, 21, 32, 0.25);
+    }
+    .bal-label { font-size: 12.5px; opacity: 0.88; }
+    .bal-val { font-size: 28px; font-weight: 700; margin: 4px 0 12px; }
+    .bal-meta { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.92; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 10px; }
+
+    .form-card {
+      background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      border: 1px solid #edf0f2;
+    }
+    .bank-status-box {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      color: #475569;
+    }
+    .bank-status-box .action { color: #C81E2B; font-weight: 600; }
+    .amt-input {
+      width: 100%; height: 46px; border: 1.5px solid #e2e8f0; border-radius: 10px;
+      padding: 0 14px; font-size: 15px; font-family: inherit; outline: none; margin-bottom: 12px;
+    }
+    .amt-input:focus { border-color: #C81E2B; }
+    .calc-row { display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 8px; }
+    .calc-row strong { color: #111827; }
+    .submit-btn {
+      width: 100%; height: 46px; border: 0; border-radius: 12px; margin-top: 6px;
+      background: linear-gradient(135deg, #8F1520, #C81E2B);
+      color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .submit-btn:disabled { opacity: 0.7; }
+    .guide-title { font-size: 14px; font-weight: 700; color: #C81E2B; margin-bottom: 8px; }
+    .guide-list { padding-left: 18px; font-size: 12.5px; color: #555; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-header">
+      <a class="back-btn" href="/app/home"><i class="fa-solid fa-chevron-left"></i></a>
+      <span>Withdraw</span>
+    </div>
+
+    <div class="wrap">
+      <div class="bal-card">
+        <div class="bal-label">Withdrawable Balance</div>
+        <div class="bal-val" id="balVal">₹0.00</div>
+        <div id="commBalLine" style="display:none;font-size:12px;color:#F7E4E5;margin-top:2px;font-weight:500;"></div>
+        <div class="bal-meta">
+          <span id="hoursText">Operational Hours: --</span>
+          <span id="feeBadge">Fee: --</span>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="bank-status-box" onclick="location.href='/app/add'" id="bankBox">
+          <span id="bankSummary">No bank details found</span>
+          <span class="action" id="bankAction">Add &rsaquo;</span>
+        </div>
+
+        <form id="withdrawForm">
+          <input type="number" class="amt-input" id="withdrawAmt" name="amount" placeholder="Enter amount" min="1" required />
+          <div class="calc-row">
+            <span id="feeLabel">Service Fee:</span>
+            <strong id="feeVal">₹0.00</strong>
+          </div>
+          <div class="calc-row">
+            <span>Estimated Credited Amount:</span>
+            <strong id="netVal" style="color:#16a34a;">₹0.00</strong>
+          </div>
+          <button type="submit" class="submit-btn" id="withdrawBtn">Submit Withdrawal</button>
+        </form>
+      </div>
+
+      <div class="form-card">
+        <div class="guide-title">Withdrawal Guidelines</div>
+        <ul class="guide-list" id="guideList">
+          <li id="guideMinMax">Loading withdrawal limits...</li>
+          <li id="guideHours">Loading withdrawal hours...</li>
+          <li id="guideFee">Loading fee details...</li>
+          <li>Amounts are credited directly to your bound bank account via IMPS/NEFT.</li>
+          <li>Only 1 withdrawal is allowed per user per day.</li>
+          <li>Level Income can be withdrawn directly without any plan purchase; plan earnings require VIP progression.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bottom-nav" id="bottomNav"></div>
+  </div>
+
+  <div id="vipModal" style="position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:360px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,0.25);">
+      <div style="background:linear-gradient(135deg,#C81E2B,#8F1520);color:#fff;padding:14px 16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;">
+        <span><i class="fa-solid fa-crown"></i> VIP Plan Required</span>
+        <button type="button" onclick="document.getElementById('vipModal').style.display='none'" style="background:none;border:0;color:#fff;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div style="padding:20px 16px;text-align:center;">
+        <div style="font-size:38px;color:#C81E2B;margin-bottom:8px;"><i class="fa-solid fa-lock"></i></div>
+        <h3 id="vipModalTitle" style="font-size:17px;font-weight:700;color:#1e1b4b;margin-bottom:6px;">You must to buy VIP plan</h3>
+        <p id="vipModalDesc" style="font-size:13px;color:#64748b;">Please purchase a VIP plan first to unlock withdrawals.</p>
+      </div>
+      <div style="display:flex;gap:10px;padding:0 16px 16px;">
+        <button type="button" onclick="document.getElementById('vipModal').style.display='none'" style="flex:1;height:42px;border-radius:10px;border:0;background:#FCF3F3;color:#C81E2B;font-weight:600;cursor:pointer;">Close</button>
+        <button id="vipModalActionBtn" type="button" onclick="location.href='/app/home?tab=vip'" style="flex:1;height:42px;border-radius:10px;border:0;background:#C81E2B;color:#fff;font-weight:600;cursor:pointer;">Buy VIP Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gToast"></div>
+  <script src="/js/app.js"></script>
+  <script>
+    Gritzo.renderBottomNav('mine');
+    let feePct = 0;
+
+    const amtInput = document.getElementById('withdrawAmt');
+    amtInput.addEventListener('input', () => {
+      const val = parseFloat(amtInput.value) || 0;
+      const fee = Math.round(val * (feePct / 100) * 100) / 100;
+      const net = Math.max(0, val - fee);
+      document.getElementById('feeVal').textContent = Gritzo.formatINR(fee);
+      document.getElementById('netVal').textContent = Gritzo.formatINR(net);
+    });
+
+    function applyMeData(res) {
+      if (!res || !res.user) return;
+      document.getElementById('balVal').textContent = Gritzo.formatINR(res.user.balance);
+      const commBal = Number(res.user.commission_balance || 0);
+      const commLine = document.getElementById('commBalLine');
+      if (commBal > 0) {
+        commLine.textContent = `Direct Withdrawable (No VIP needed): ${Gritzo.formatINR(commBal)}`;
+        commLine.style.display = 'block';
+      } else {
+        commLine.style.display = 'none';
+      }
+      if (res.bank) {
+        const acct = res.bank.bank_account;
+        const masked = acct.length > 4 ? '****' + acct.slice(-4) : acct;
+        document.getElementById('bankSummary').textContent = `${res.bank.realname} (${masked} • ${res.bank.ifsc})`;
+        document.getElementById('bankAction').textContent = 'Edit ›';
+      }
+      if (res.settings) {
+        feePct = res.settings.withdrawal_fee_pct || 0;
+        const sTime = String(res.settings.withdrawal_start_hour || '07:00 AM');
+        const eTime = String(res.settings.withdrawal_end_hour || '06:00 PM');
+        document.getElementById('hoursText').textContent = `Operational Hours: ${sTime} - ${eTime}`;
+        document.getElementById('feeBadge').textContent = `Fee: ${feePct}%`;
+        document.getElementById('feeLabel').textContent = `Service Fee (${feePct}%):`;
+        document.getElementById('guideMinMax').textContent = `Minimum withdrawal is ₹${res.settings.min_withdrawal}, maximum is ₹${res.settings.max_withdrawal} per request.`;
+        document.getElementById('guideHours').textContent = `Withdrawal hours: Daily from ${sTime} to ${eTime}.`;
+        document.getElementById('guideFee').textContent = `Tax and banking processing charge is ${feePct}%.`;
+      }
+    }
+
+    if (window.__USER_ME__) {
+      applyMeData(window.__USER_ME__);
+      window.__USER_ME__ = null;
+    } else {
+      Gritzo.api('/api/me').then((res) => { if (res.ok) applyMeData(res); });
+    }
+
+    document.getElementById('withdrawForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('withdrawBtn');
+      btn.disabled = true;
+      try {
+        const res = await Gritzo.api('/api/withdraw', {
+          method: 'POST',
+          body: JSON.stringify({ amount: amtInput.value }),
+        });
+        if (!res.ok && res.code === 'VIP_REQUIRED') {
+          const planTitle = res.required_plan_title
+            ? `${res.required_plan_title}${res.required_plan_price ? ' (₹' + res.required_plan_price + ')' : ''}`
+            : '';
+          document.getElementById('vipModalTitle').textContent = planTitle
+            ? `Buy ${planTitle}`
+            : 'You must to buy VIP plan';
+          document.getElementById('vipModalDesc').textContent =
+            res.error || 'Please purchase a VIP plan first to unlock withdrawals.';
+          const actionBtn = document.getElementById('vipModalActionBtn');
+          actionBtn.textContent = res.required_plan_title ? `Buy ${res.required_plan_title}` : 'Buy VIP Plan';
+          actionBtn.onclick = () => {
+            location.href = res.required_plan_is_vip === false ? '/app/home' : '/app/home?tab=vip';
+          };
+          document.getElementById('vipModal').style.display = 'flex';
+          return;
+        }
+        Gritzo.toast(res.message || res.error, 2600);
+        if (res.ok) {
+          setTimeout(() => location.reload(), 1200);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
