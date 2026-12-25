@@ -336,33 +336,19 @@ router.post('/recharge', requireUserApi, async (req, res) => {
     return res.status(400).json({ ok: false, error: `Minimum recharge amount is ₹${minInv}.` });
   }
 
+  // Allow up to 8 active pending recharge orders at a time; failed/rejected orders do not block new attempts
   const pendingA = await db.get(
-    "SELECT COUNT(*) AS cnt FROM deposits WHERE user_id = ? AND status = 'pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 60 MINUTE)",
+    "SELECT COUNT(*) AS cnt FROM deposits WHERE user_id = ? AND status = 'pending'",
     [req.user.id]
   );
   const pendingB = await db.get(
-    "SELECT COUNT(*) AS cnt FROM gateway_b_orders WHERE user_id = ? AND status = 'pending' AND created_at >= DATE_SUB(NOW(), INTERVAL 60 MINUTE)",
+    "SELECT COUNT(*) AS cnt FROM gateway_b_orders WHERE user_id = ? AND status = 'pending'",
     [req.user.id]
   );
-  if (Number(pendingA?.cnt || 0) + Number(pendingB?.cnt || 0) >= 5) {
+  if (Number(pendingA?.cnt || 0) + Number(pendingB?.cnt || 0) >= 8) {
     return res.status(429).json({
       ok: false,
-      error: 'You already have 5 pending recharge orders. Please complete or wait for an existing order before creating a new one.',
-    });
-  }
-
-  const unpaidA = await db.get(
-    "SELECT COUNT(*) AS cnt FROM deposits WHERE user_id = ? AND status != 'approved' AND created_at >= DATE_SUB(NOW(), INTERVAL 60 MINUTE)",
-    [req.user.id]
-  );
-  const unpaidB = await db.get(
-    "SELECT COUNT(*) AS cnt FROM gateway_b_orders WHERE user_id = ? AND status != 'approved' AND created_at >= DATE_SUB(NOW(), INTERVAL 60 MINUTE)",
-    [req.user.id]
-  );
-  if (Number(unpaidA?.cnt || 0) + Number(unpaidB?.cnt || 0) >= 8) {
-    return res.status(429).json({
-      ok: false,
-      error: 'Too many unpaid recharge attempts (max 8 per hour). Please try again later.',
+      error: 'You already have 8 pending recharge orders. Please wait for an existing order to complete or fail before trying again.',
     });
   }
 
