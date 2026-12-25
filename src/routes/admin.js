@@ -626,20 +626,36 @@ router.patch('/checkin-codes/:id', requireAdminApi, async (req, res) => {
   res.json({ ok: true, is_active: nextActive });
 });
 
-// Settings
+// Settings (never expose watchpay_api_secret in plain text to browser)
+async function getSafeAdminSettings() {
+  const settings = await getAllSettings();
+  const hasSecret = Boolean(settings.watchpay_api_secret && String(settings.watchpay_api_secret).trim());
+  const out = { ...settings };
+  out.watchpay_api_secret = hasSecret ? '••••••••' : '';
+  out.watchpay_api_secret_configured = hasSecret ? '1' : '0';
+  return out;
+}
+
 router.get('/settings', requireAdminApi, async (_req, res) => {
-  res.json({ ok: true, settings: await getAllSettings() });
+  res.json({ ok: true, settings: await getSafeAdminSettings() });
 });
 
 router.put('/settings', requireAdminApi, async (req, res) => {
   const updates = req.body || {};
   for (const [k, v] of Object.entries(updates)) {
+    if (k === 'watchpay_api_secret_configured') continue;
+    // Preserve existing secret when admin leaves masked placeholder or blank
+    if (k === 'watchpay_api_secret') {
+      const str = String(v ?? '').trim();
+      if (!str || /^•+$/.test(str)) continue;
+    }
+    const cleanVal = k === 'watchpay_base_url' ? String(v ?? '').trim().replace(/\/+$/, '') : String(v ?? '');
     await db.run('INSERT INTO settings (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)', [
       k,
-      String(v),
+      cleanVal,
     ]);
   }
-  res.json({ ok: true, settings: await getAllSettings() });
+  res.json({ ok: true, settings: await getSafeAdminSettings() });
 });
 
 router.post('/settings/qr', requireAdminApi, upload.single('qr_image'), async (req, res) => {

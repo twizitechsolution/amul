@@ -1,135 +1,267 @@
 const crypto = require('node:crypto');
 const { getSetting } = require('../db');
 
-function signParams(params, merchantKey) {
-  const keys = Object.keys(params)
-    .filter((k) => {
-      if (k === 'sign' || k === 'sign_type' || k === 'signType') return false;
-      const v = params[k];
-      return v !== undefined && v !== null && String(v) !== '';
-    })
-    .sort();
+const EXCLUDED_STRINGS = new Set(['', 'none', 'null']);
 
-  const query = keys.map((k) => `${k}=${params[k]}`).join('&');
-  const signSource = `${query}&key=${merchantKey}`;
-  return crypto.createHash('md5').update(signSource, 'utf8').digest('hex').toLowerCase();
+function normalizeSignValue(value) {
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  return String(value);
 }
 
-function verifySign(params, merchantKey) {
-  if (!params || !params.sign) return false;
-  const expected = signParams(params, merchantKey);
-  return String(params.sign).toLowerCase() === expected;
+function shouldExcludeFromSign(key, value) {
+  if (key === 'sign') return true;
+  if (value === null || value === undefined) return true;
+  if (typeof value === 'boolean') return false;
+  const str = String(value).trim().toLowerCase();
+  return EXCLUDED_STRINGS.has(str);
 }
 
-function formatOrderDateIST(date = new Date()) {
-  const ist = new Date(date.getTime() + 330 * 60 * 1000);
-  return ist.toISOString().slice(0, 19).replace('T', ' ');
+/**
+ * Exact WatchPay SHA256 signature algorithm:
+ * 1. Remove `sign`
+ * 2. Exclude null, undefined, "", "none", "null" (case-insensitive after trim)
+ * 3. Convert booleans to "true" / "false"
+ * 4. Sort keys in ASCII ascending order
+ * 5. Join raw key=value pairs with "&" (no URL encoding)
+ * 6. Append "&key=<apiSecret>"
+ * 7. SHA256 lowercase hex digest
+ */
+function signParams(params, apiSecret) {
+  const secret = String(apiSecret || '');
+  const keys = Object.keys(params || {})
+    .filter((k) => !shouldExcludeFromSign(k, params[k]))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+  const canonical = keys.map((k) => `${k}=${normalizeSignValue(params[k])}`).join('&');
+  const signSource = `${canonical}&key=${secret}`;
+  return crypto.createHash('sha256').update(signSource, 'utf8').digest('hex').toLowerCase();
 }
 
-async function createPayinOrder({ mchOrderNo, amount, notifyUrl, pageUrl, goodsName = 'AMUL Wallet Recharge', gatewayConfig = null }) {
-  const baseUrl = String(
-    gatewayConfig?.baseUrl || (await getSetting('watchpay_base_url', 'https://interface.sskking.com'))
-  ).replace(/\/+$/, '');
-  const mchId = String(gatewayConfig?.mchId || (await getSetting('watchpay_mch_id', '222887002'))).trim();
-  const payinKey = String(
-    gatewayConfig?.payinKey || (await getSetting('watchpay_payin_key', '8979d78b437948f18c14628ff1ad5f41'))
-  ).trim();
-  const payType = String(gatewayConfig?.payType || (await getSetting('watchpay_pay_type', '101'))).trim();
+/**
+ * Constant-time SHA256 signature verification.
+ */
+function verifySign(params, apiSecret) {
+  if (!params || !params.sign || !apiSecret) return false;
+  const incoming = String(params.sign).trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(incoming)) return false;
 
-  const payload = {
-    version: '1.0',
-    mch_id: mchId,
-    notify_url: notifyUrl,
-    page_url: pageUrl,
-    mch_order_no: mchOrderNo,
-    pay_type: payType,
-    trade_amount: String(Number(amount).toFixed(2).replace(/\.00$/, '')),
-    order_date: formatOrderDateIST(),
-    goods_name: String(goodsName).slice(0, 50),
-    sign_type: 'MD5',
+  const expected = signParams(params, apiSecret);
+  const incomingBuf = Buffer.from(incoming, 'hex');
+  const expectedBuf = Buffer.from(expected, 'hex');
+  if (incomingBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(incomingBuf, expectedBuf);
+}
+
+function toBooleanSetting(val, fallback = false) {
+  if (val === undefined || val === null || val === '') return fallback;
+  const s = String(val).trim().toLowerCase();
+  return s === '1' || s === 'true' || s === 'yes' || s === 'on';
+}
+
+async function getWatchPayConfig() {
+  const [enabledRaw, baseUrlRaw, apiKeyRaw, apiSecretRaw, payoutEnabledRaw] = await Promise.all([
+    getSetting('watchpay_enabled', '0'),
+    getSetting('watchpay_base_url', 'https://watchpay.cc'),
+    getSetting('watchpay_api_key', ''),
+    getSetting('watchpay_api_secret', ''),
+    getSetting('watchpay_payout_enabled', '0'),
+  ]);
+
+  const baseUrl = String(baseUrlRaw || 'https://watchpay.cc').trim().replace(/\/+$/, '');
+  const apiKey = String(apiKeyRaw || '').trim();
+  const apiSecret = String(apiSecretRaw || '').trim();
+
+  return {
+    enabled: toBooleanSetting(enabledRaw, false),
+    payoutEnabled: toBooleanSetting(payoutEnabledRaw, false),
+    baseUrl,
+    apiKey,
+    apiSecret,
+    configured: Boolean(baseUrl && apiKey && apiSecret),
   };
+}
 
-  payload.sign = signParams(payload, payinKey);
+async function postWatchPay(endpoint, payload, { timeoutMs = 15000, config = null } = {}) {
+  const cfg = config || (await getWatchPayConfig());
+  if (!cfg.baseUrl || !cfg.apiKey || !cfg.apiSecret) {
+    throw new Error('WatchPay API credentials are not configured in Admin Panel Settings.');
+  }
 
-  const formBody = new URLSearchParams(payload).toString();
-  const res = await fetch(`${baseUrl}/pay/web`, {
+  const body = { ...payload };
+  body.sign = signParams(body, cfg.apiSecret);
+
+  const res = await fetch(`${cfg.baseUrl}${endpoint}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: formBody,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Api-Key': cfg.apiKey,
+      'X-Api-Secret': cfg.apiSecret,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   const text = await res.text();
-  let data;
+  let data = null;
   try {
-    data = JSON.parse(text);
+    data = text ? JSON.parse(text) : {};
   } catch {
-    throw new Error(`Invalid WatchPay response (${res.status}): ${text.slice(0, 160)}`);
+    throw new Error(`Invalid WatchPay response (${res.status}): ${text.slice(0, 180)}`);
   }
 
-  if (data.respCode !== 'SUCCESS' || String(data.tradeResult) !== '1' || !data.payInfo) {
-    throw new Error(data.tradeMsg || `WatchPay order failed (respCode=${data.respCode}, tradeResult=${data.tradeResult})`);
+  if (!res.ok) {
+    const msg = data?.detail || data?.message || data?.error || `WatchPay HTTP ${res.status}`;
+    const err = new Error(String(msg));
+    err.statusCode = res.status;
+    err.responseData = data;
+    throw err;
   }
 
-  if (data.sign && !verifySign(data, payinKey)) {
-    throw new Error('WatchPay response signature verification failed.');
+  return data;
+}
+
+/**
+ * 1. Create Deposit (Pay-in): POST {base_url}/api/v1/pay/create
+ */
+async function createDepositOrder({
+  merchantOrderId,
+  amount,
+  userName,
+  notifyUrl,
+  redirectUrl,
+  currency = 'INR',
+  ext = '',
+  config = null,
+}) {
+  const payload = {
+    merchant_order_id: String(merchantOrderId),
+    amount: Number(amount).toFixed(2),
+    user_name: String(userName || 'Customer').slice(0, 80),
+    notify_url: String(notifyUrl),
+    redirect_url: String(redirectUrl),
+    currency: String(currency || 'INR').toUpperCase(),
+  };
+  if (ext !== undefined && ext !== null && String(ext).trim() !== '') {
+    payload.ext = String(ext);
+  }
+
+  const data = await postWatchPay('/api/v1/pay/create', payload, { config });
+  if (!data.pay_url) {
+    throw new Error(data.message || data.error || 'WatchPay did not return a pay_url.');
   }
 
   return {
-    payInfo: data.payInfo,
-    orderNo: data.orderNo || '',
+    order_id: String(data.order_id || ''),
+    gateway: String(data.gateway || 'watchpay'),
+    gateway_order_no: String(data.gateway_order_no || ''),
+    pay_url: String(data.pay_url),
+    amount: Number(data.amount || amount),
+    status: String(data.status || 'PENDING').toUpperCase(),
     raw: data,
   };
 }
 
-async function queryPayinOrder(mchOrderNo, gatewayConfig = null) {
-  if (!mchOrderNo) return { paid: false };
-  const baseUrl = String(
-    gatewayConfig?.baseUrl || (await getSetting('watchpay_base_url', 'https://interface.sskking.com'))
-  ).replace(/\/+$/, '');
-  const mchId = String(gatewayConfig?.mchId || (await getSetting('watchpay_mch_id', '222887002'))).trim();
-  const payinKey = String(
-    gatewayConfig?.payinKey || (await getSetting('watchpay_payin_key', '8979d78b437948f18c14628ff1ad5f41'))
-  ).trim();
-
-  const payload = {
-    mch_id: mchId,
-    mch_order_no: mchOrderNo,
-    sign_type: 'MD5',
+/**
+ * 2. Query Deposit Status: POST {base_url}/api/v1/pay/query
+ */
+async function queryDepositOrder(merchantOrderId, { timeoutMs = 5000, config = null } = {}) {
+  const data = await postWatchPay(
+    '/api/v1/pay/query',
+    { merchant_order_id: String(merchantOrderId) },
+    { timeoutMs, config }
+  );
+  return {
+    merchant_order_id: String(data.merchant_order_id || merchantOrderId),
+    platform_order_id: String(data.platform_order_id || data.order_id || ''),
+    amount: Number(data.amount || 0),
+    actual_amount: Number(data.actual_amount || 0),
+    status: String(data.status || 'PENDING').toUpperCase(),
+    utr: String(data.utr || ''),
+    ext: data.ext ?? '',
+    completed_at: data.completed_at || null,
+    raw: data,
   };
-  payload.sign = signParams(payload, payinKey);
-  const formBody = new URLSearchParams(payload).toString();
+}
 
-  for (const endpoint of ['/query/pay', '/pay/query']) {
-    try {
-      const res = await fetch(`${baseUrl}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formBody,
-        signal: AbortSignal.timeout(2500),
-      });
-      if (res.status === 404) continue;
-      const data = await res.json().catch(() => null);
-      if (!data) continue;
-      if (data.sign && !verifySign(data, payinKey)) continue;
-      if (data.respCode === 'SUCCESS' && String(data.tradeResult) === '1') {
-        return {
-          paid: true,
-          amount: parseFloat(data.tradeAmount || data.amount || data.oriAmount || 0) || 0,
-          orderNo: String(data.orderNo || ''),
-        };
-      }
-      return { paid: false, raw: data };
-    } catch {
-      // Gateway timeout/unreachable -> treat as unpaid so stale orders expire cleanly
-    }
+/**
+ * 3. Bind / Submit UTR (Optional): POST {base_url}/api/v1/pay/bind-utr
+ */
+async function bindDepositUtr(merchantOrderId, utr, { config = null } = {}) {
+  return postWatchPay(
+    '/api/v1/pay/bind-utr',
+    { merchant_order_id: String(merchantOrderId), utr: String(utr) },
+    { config }
+  );
+}
+
+/**
+ * 4. Create Withdrawal (Pay-out): POST {base_url}/api/v1/payout/create
+ */
+async function createPayoutOrder({
+  merchantOrderId,
+  amount,
+  accountName,
+  accountNumber,
+  ifscCode,
+  notifyUrl,
+  currency = 'INR',
+  ext = '',
+  config = null,
+}) {
+  const payload = {
+    merchant_order_id: String(merchantOrderId),
+    amount: Number(amount).toFixed(2),
+    account_name: String(accountName),
+    account_number: String(accountNumber),
+    ifsc_code: String(ifscCode).toUpperCase(),
+    notify_url: String(notifyUrl),
+    currency: String(currency || 'INR').toUpperCase(),
+  };
+  if (ext !== undefined && ext !== null && String(ext).trim() !== '') {
+    payload.ext = String(ext);
   }
-  return { paid: false };
+
+  const data = await postWatchPay('/api/v1/payout/create', payload, { config });
+  return {
+    order_id: String(data.order_id || ''),
+    gateway: String(data.gateway || 'watchpay'),
+    gateway_order_no: String(data.gateway_order_no || ''),
+    status: String(data.status || 'PROCESSING').toUpperCase(),
+    amount: Number(data.amount || amount),
+    raw: data,
+  };
+}
+
+/**
+ * 5. Query Withdrawal Status: POST {base_url}/api/v1/payout/query
+ */
+async function queryPayoutOrder(merchantOrderId, { timeoutMs = 5000, config = null } = {}) {
+  const data = await postWatchPay(
+    '/api/v1/payout/query',
+    { merchant_order_id: String(merchantOrderId) },
+    { timeoutMs, config }
+  );
+  return {
+    merchant_order_id: String(data.merchant_order_id || merchantOrderId),
+    platform_order_id: String(data.platform_order_id || data.order_id || ''),
+    amount: Number(data.amount || 0),
+    status: String(data.status || 'PROCESSING').toUpperCase(),
+    utr: String(data.utr || ''),
+    fail_reason: String(data.fail_reason || ''),
+    ext: data.ext ?? '',
+    completed_at: data.completed_at || null,
+    raw: data,
+  };
 }
 
 module.exports = {
   signParams,
   verifySign,
-  formatOrderDateIST,
-  createPayinOrder,
-  queryPayinOrder,
+  toBooleanSetting,
+  getWatchPayConfig,
+  createDepositOrder,
+  queryDepositOrder,
+  bindDepositUtr,
+  createPayoutOrder,
+  queryPayoutOrder,
 };

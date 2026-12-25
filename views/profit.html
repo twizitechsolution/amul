@@ -199,12 +199,16 @@
                 <div class="rd-item"><span>Requested</span><strong>${Gritzo.formatINR(r.amount)}</strong></div>
                 <div class="rd-item"><span>Fee (${feePct}%)</span><strong class="red">-${Gritzo.formatINR(feeVal)}</strong></div>
                 <div class="rd-item"><span>Credited</span><strong class="green">${Gritzo.formatINR(r.net_amount)}</strong></div>
+                ${r.platform_order_id ? `<div class="rec-meta-line"><span>Order ID: ${r.platform_order_id}</span></div>` : ''}
+                ${r.utr_ref ? `<div class="rec-meta-line"><span>UTR: ${r.utr_ref}</span></div>` : ''}
+                ${r.fail_reason ? `<div class="rec-meta-line" style="color:#dc2626;"><span>Reason: ${r.fail_reason}</span></div>` : ''}
               </div>`;
           } else if (r.type === 'recharge' && r.gateway) {
             detailsHtml = `
               <div class="rec-details" style="grid-template-columns:1fr 1fr;">
                 <div class="rd-item"><span>Gateway</span><strong>${r.gateway.toUpperCase()}</strong></div>
-                <div class="rd-item"><span>UTR / Ref</span><strong>${r.utr_ref || 'Not submitted'}</strong></div>
+                <div class="rd-item"><span>UTR / Ref</span><strong>${r.utr_ref || 'Pending'}</strong></div>
+                ${r.platform_order_id ? `<div class="rec-meta-line"><span>Order ID: ${r.platform_order_id}</span></div>` : ''}
                 ${r.admin_note ? `<div class="rec-meta-line"><span>Note: ${r.admin_note}</span></div>` : ''}
               </div>`;
           }

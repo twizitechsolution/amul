@@ -1,5 +1,5 @@
 const { db, getSetting, getGatewayBConfig, incrementGatewayApprovedCount } = require('../db');
-const { queryPayinOrder } = require('./watchpay');
+const { getWatchPayConfig, queryDepositOrder } = require('./watchpay');
 
 const MISSION_TIERS = [
   { target: 3, reward: 50 },
@@ -19,13 +19,315 @@ async function recordTransaction(
   direction,
   description,
   runner = db,
-  sourceUserId = null
+  sourceUserId = null,
+  meta = null
 ) {
+  const balanceBefore = meta && meta.balanceBefore !== undefined ? meta.balanceBefore : null;
+  const balanceAfter = meta && meta.balanceAfter !== undefined ? meta.balanceAfter : null;
+  const referenceId = meta && meta.referenceId ? String(meta.referenceId) : '';
+  const status = meta && meta.status ? String(meta.status).toUpperCase() : 'SUCCESS';
   await runner.run(
-    `INSERT INTO transactions (user_id, source_user_id, type, category, amount, direction, description)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [userId, sourceUserId, type, category, amount, direction, description]
+    `INSERT INTO transactions (user_id, source_user_id, type, category, amount, balance_before, balance_after, reference_id, status, direction, description)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [userId, sourceUserId, type, category, amount, balanceBefore, balanceAfter, referenceId, status, direction, description]
   );
+}
+
+/**
+ * Atomically settles a WatchPay deposit (idempotent — safe for duplicate webhooks & return-page queries).
+ * Supports status: SUCCESS | PARTIAL | FAILED.
+ */
+async function processWatchPayDepositSettlement(payload, sourceLabel = 'WatchPay webhook') {
+  const merchantOrderId = String(payload?.merchant_order_id || payload?.mchOrderNo || '').trim();
+  if (!merchantOrderId) {
+    return { found: false, settled: false, status: 'INVALID' };
+  }
+
+  const incomingStatus = String(payload?.status || '').trim().toUpperCase();
+  const platformOrderId = String(payload?.platform_order_id || payload?.order_id || payload?.orderNo || '').trim();
+  const utr = String(payload?.utr || '').trim();
+  const rawActual = parseFloat(payload?.actual_amount);
+  const rawAmount = parseFloat(payload?.amount);
+  const rawCallback = JSON.stringify(payload || {});
+
+  return db.transaction(async (tx) => {
+    const dep = await tx.get(
+      'SELECT * FROM deposits WHERE merchant_order_id = ? OR mch_order_no = ? LIMIT 1 FOR UPDATE',
+      [merchantOrderId, merchantOrderId]
+    );
+    if (!dep) {
+      return { found: false, settled: false, status: 'NOT_FOUND' };
+    }
+
+    const currentStatus = String(dep.status || '').toLowerCase();
+    // Idempotency guard: never double-process already finalized orders
+    if (['approved', 'success', 'partial', 'failed', 'rejected', 'cancelled'].includes(currentStatus)) {
+      return {
+        found: true,
+        settled: false,
+        alreadyProcessed: true,
+        deposit: dep,
+        status: currentStatus,
+      };
+    }
+
+    if (incomingStatus === 'SUCCESS' || incomingStatus === 'PARTIAL') {
+      const creditAmt =
+        !Number.isNaN(rawActual) && rawActual > 0
+          ? rawActual
+          : !Number.isNaN(rawAmount) && rawAmount > 0
+          ? rawAmount
+          : Number(dep.amount);
+
+      const upd = await tx.run(
+        `UPDATE deposits
+         SET status = 'approved',
+             actual_amount = ?,
+             utr_ref = ?,
+             gateway_order_no = ?,
+             platform_order_id = ?,
+             raw_callback = ?,
+             admin_note = ?,
+             processed_at = CURRENT_TIMESTAMP,
+             completed_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND status = 'pending'`,
+        [
+          creditAmt,
+          utr || dep.utr_ref || platformOrderId,
+          platformOrderId || dep.gateway_order_no,
+          platformOrderId || dep.platform_order_id,
+          rawCallback,
+          incomingStatus === 'PARTIAL'
+            ? `Auto-approved (PARTIAL ₹${creditAmt}) via ${sourceLabel}`
+            : `Auto-approved via ${sourceLabel}`,
+          dep.id,
+        ]
+      );
+      if (upd.changes !== 1) {
+        return { found: true, settled: false, alreadyProcessed: true, deposit: dep, status: currentStatus };
+      }
+
+      const userRow = await tx.get('SELECT id, name, phone, total_recharge FROM users WHERE id = ? FOR UPDATE', [
+        dep.user_id,
+      ]);
+      const balBefore = Number(userRow?.total_recharge || 0);
+      const balAfter = Math.round((balBefore + creditAmt) * 100) / 100;
+
+      await tx.run('UPDATE users SET total_recharge = ? WHERE id = ?', [balAfter, dep.user_id]);
+      await recordTransaction(
+        dep.user_id,
+        'recharge',
+        'recharge',
+        creditAmt,
+        'credit',
+        `WatchPay Deposit ${incomingStatus} (#${dep.id}${utr ? ' • UTR ' + utr : ''})`,
+        tx,
+        null,
+        {
+          balanceBefore: balBefore,
+          balanceAfter: balAfter,
+          referenceId: utr || merchantOrderId,
+          status: incomingStatus,
+        }
+      );
+
+      const who = userRow ? `${userRow.name} (${userRow.phone})` : `User #${dep.user_id}`;
+      await applyAutoReassignmentBeforeCommission(tx, dep);
+      await distributeCommissions(dep.user_id, creditAmt, `Deposit ₹${creditAmt} by ${who}`, tx);
+      await incrementGatewayApprovedCount(tx, false);
+
+      return {
+        found: true,
+        settled: true,
+        creditAmount: creditAmt,
+        depositId: dep.id,
+        status: incomingStatus.toLowerCase(),
+      };
+    }
+
+    if (incomingStatus === 'FAILED') {
+      const upd = await tx.run(
+        `UPDATE deposits
+         SET status = 'failed',
+             utr_ref = ?,
+             gateway_order_no = ?,
+             platform_order_id = ?,
+             raw_callback = ?,
+             admin_note = ?,
+             processed_at = CURRENT_TIMESTAMP,
+             completed_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND status = 'pending'`,
+        [
+          utr || dep.utr_ref,
+          platformOrderId || dep.gateway_order_no,
+          platformOrderId || dep.platform_order_id,
+          rawCallback,
+          `Marked FAILED via ${sourceLabel}`,
+          dep.id,
+        ]
+      );
+      if (upd.changes !== 1) {
+        return { found: true, settled: false, alreadyProcessed: true, deposit: dep, status: currentStatus };
+      }
+      await recordTransaction(
+        dep.user_id,
+        'recharge',
+        'recharge',
+        Number(dep.amount),
+        'credit',
+        `WatchPay Deposit Failed (#${dep.id})`,
+        tx,
+        null,
+        {
+          referenceId: merchantOrderId,
+          status: 'FAILED',
+        }
+      );
+      return { found: true, settled: true, depositId: dep.id, status: 'failed' };
+    }
+
+    return { found: true, settled: false, deposit: dep, status: currentStatus };
+  });
+}
+
+/**
+ * Atomically settles a WatchPay payout callback (idempotent).
+ * On FAILED, refunds the deducted withdrawal amount (+ commission_balance portion) back to user wallet.
+ */
+async function processWatchPayPayoutSettlement(payload, sourceLabel = 'WatchPay payout webhook') {
+  const merchantOrderId = String(payload?.merchant_order_id || '').trim();
+  if (!merchantOrderId) {
+    return { found: false, settled: false, status: 'INVALID' };
+  }
+
+  const incomingStatus = String(payload?.status || '').trim().toUpperCase();
+  const platformOrderId = String(payload?.platform_order_id || payload?.order_id || '').trim();
+  const utr = String(payload?.utr || '').trim();
+  const failReason = String(payload?.fail_reason || '').trim().slice(0, 250);
+  const rawCallback = JSON.stringify(payload || {});
+
+  return db.transaction(async (tx) => {
+    const wd = await tx.get(
+      'SELECT * FROM withdrawals WHERE merchant_order_id = ? LIMIT 1 FOR UPDATE',
+      [merchantOrderId]
+    );
+    if (!wd) {
+      return { found: false, settled: false, status: 'NOT_FOUND' };
+    }
+
+    const currentStatus = String(wd.status || '').toLowerCase();
+    // Idempotency guard: skip if already finalized
+    if (['approved', 'success', 'failed', 'rejected'].includes(currentStatus)) {
+      return {
+        found: true,
+        settled: false,
+        alreadyProcessed: true,
+        withdrawal: wd,
+        status: currentStatus,
+      };
+    }
+
+    if (incomingStatus === 'SUCCESS') {
+      const upd = await tx.run(
+        `UPDATE withdrawals
+         SET status = 'approved',
+             platform_order_id = ?,
+             utr = ?,
+             raw_callback = ?,
+             admin_note = ?,
+             processed_at = CURRENT_TIMESTAMP,
+             completed_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND status IN ('pending', 'processing')`,
+        [
+          platformOrderId || wd.platform_order_id,
+          utr || wd.utr,
+          rawCallback,
+          `Paid via ${sourceLabel}${utr ? ' (UTR ' + utr + ')' : ''}`,
+          wd.id,
+        ]
+      );
+      if (upd.changes !== 1) {
+        return { found: true, settled: false, alreadyProcessed: true, withdrawal: wd, status: currentStatus };
+      }
+
+      await tx.run('UPDATE users SET total_withdraw = total_withdraw + ? WHERE id = ?', [wd.amount, wd.user_id]);
+      await recordTransaction(
+        wd.user_id,
+        'withdraw',
+        'withdraw',
+        Number(wd.net_amount),
+        'debit',
+        `Payout Completed (#${wd.id}${utr ? ' • UTR ' + utr : ''})`,
+        tx,
+        null,
+        {
+          referenceId: utr || merchantOrderId,
+          status: 'SUCCESS',
+        }
+      );
+
+      return { found: true, settled: true, withdrawalId: wd.id, status: 'success' };
+    }
+
+    if (incomingStatus === 'FAILED') {
+      const upd = await tx.run(
+        `UPDATE withdrawals
+         SET status = 'failed',
+             platform_order_id = ?,
+             utr = ?,
+             fail_reason = ?,
+             raw_callback = ?,
+             admin_note = ?,
+             processed_at = CURRENT_TIMESTAMP,
+             completed_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND status IN ('pending', 'processing')`,
+        [
+          platformOrderId || wd.platform_order_id,
+          utr || wd.utr,
+          failReason,
+          rawCallback,
+          `Payout FAILED: ${failReason || 'Rejected by gateway'} (Refunded)`,
+          wd.id,
+        ]
+      );
+      if (upd.changes !== 1) {
+        return { found: true, settled: false, alreadyProcessed: true, withdrawal: wd, status: currentStatus };
+      }
+
+      const userRow = await tx.get('SELECT balance, commission_balance FROM users WHERE id = ? FOR UPDATE', [
+        wd.user_id,
+      ]);
+      const balBefore = Number(userRow?.balance || 0);
+      const refundAmt = Number(wd.amount || 0);
+      const refundComm = Number(wd.from_commission || 0);
+      const balAfter = Math.round((balBefore + refundAmt) * 100) / 100;
+
+      await tx.run(
+        'UPDATE users SET balance = balance + ?, commission_balance = commission_balance + ? WHERE id = ?',
+        [refundAmt, refundComm, wd.user_id]
+      );
+      await recordTransaction(
+        wd.user_id,
+        'refund',
+        'withdraw',
+        refundAmt,
+        'credit',
+        `Withdrawal Refund (#${wd.id}${failReason ? ' • ' + failReason : ''})`,
+        tx,
+        null,
+        {
+          balanceBefore: balBefore,
+          balanceAfter: balAfter,
+          referenceId: merchantOrderId,
+          status: 'SUCCESS',
+        }
+      );
+
+      return { found: true, settled: true, withdrawalId: wd.id, refundedAmount: refundAmt, status: 'failed' };
+    }
+
+    return { found: true, settled: false, withdrawal: wd, status: currentStatus };
+  });
 }
 
 async function distributeCommissions(sourceUserId, baseAmount, reasonLabel = 'Wallet Recharge', runner = db) {
@@ -209,6 +511,7 @@ async function reconcilePendingDeposits() {
   if (isReconcilingDeposits) return { approved: 0, failed: 0 };
   isReconcilingDeposits = true;
   try {
+    const wpCfg = await getWatchPayConfig();
     const stale = await db.all(
       `SELECT * FROM deposits
        WHERE status = 'pending' AND created_at <= DATE_SUB(NOW(), INTERVAL 60 MINUTE)
@@ -218,118 +521,53 @@ async function reconcilePendingDeposits() {
     let approved = 0;
     let failed = 0;
 
-    // Query WatchPay in parallel batches of 10 so 50 orders finish in ~2.5-5s
+    // Query WatchPay in parallel batches of 10
     const batchSize = 10;
     for (let i = 0; i < stale.length; i += batchSize) {
       const chunk = stale.slice(i, i + batchSize);
       const results = await Promise.all(
         chunk.map(async (dep) => {
-          let paidInfo = { paid: false };
-          if (dep.gateway === 'watchpay' && dep.mch_order_no) {
-            paidInfo = await queryPayinOrder(dep.mch_order_no);
+          const orderKey = dep.merchant_order_id || dep.mch_order_no;
+          if (dep.gateway === 'watchpay' && orderKey && wpCfg.configured) {
+            try {
+              const info = await queryDepositOrder(orderKey, { timeoutMs: 4000, config: wpCfg });
+              return { dep, info };
+            } catch {
+              return { dep, info: null };
+            }
           }
-          return { dep, paidInfo };
+          return { dep, info: null };
         })
       );
 
-      for (const { dep, paidInfo } of results) {
-        if (paidInfo.paid) {
-          const creditAmt = paidInfo.amount > 0 ? paidInfo.amount : dep.amount;
-          try {
-            await db.transaction(async (tx) => {
-              const upd = await tx.run(
-                "UPDATE deposits SET status = 'approved', utr_ref = ?, gateway_order_no = ?, admin_note = 'Auto-approved via WatchPay query', processed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
-                [paidInfo.orderNo || dep.utr_ref, paidInfo.orderNo || dep.gateway_order_no, dep.id]
-              );
-              if (upd.changes !== 1) return;
-              await tx.run('UPDATE users SET total_recharge = total_recharge + ? WHERE id = ?', [
-                creditAmt,
-                dep.user_id,
-              ]);
-              await recordTransaction(
-                dep.user_id,
-                'recharge',
-                'recharge',
-                creditAmt,
-                'credit',
-                `WatchPay Recharge Approved (#${dep.id})`,
-                tx
-              );
-              const u = await tx.get('SELECT name, phone FROM users WHERE id = ?', [dep.user_id]);
-              const who = u ? `${u.name} (${u.phone})` : `User #${dep.user_id}`;
-              await applyAutoReassignmentBeforeCommission(tx, dep);
-              await distributeCommissions(dep.user_id, creditAmt, `Deposit ₹${creditAmt} by ${who}`, tx);
-              await incrementGatewayApprovedCount(tx, false);
-              approved += 1;
-            });
-          } catch {
-            // Skip on transient lock error
-          }
+      for (const { dep, info } of results) {
+        if (info && (info.status === 'SUCCESS' || info.status === 'PARTIAL')) {
+          const res = await processWatchPayDepositSettlement(
+            {
+              merchant_order_id: info.merchant_order_id || dep.merchant_order_id || dep.mch_order_no,
+              platform_order_id: info.platform_order_id,
+              amount: info.amount,
+              actual_amount: info.actual_amount,
+              status: info.status,
+              utr: info.utr,
+            },
+            'WatchPay query'
+          ).catch(() => null);
+          if (res?.settled) approved += 1;
+        } else if (info && info.status === 'FAILED') {
+          const res = await processWatchPayDepositSettlement(
+            {
+              merchant_order_id: info.merchant_order_id || dep.merchant_order_id || dep.mch_order_no,
+              platform_order_id: info.platform_order_id,
+              status: 'FAILED',
+              utr: info.utr,
+            },
+            'WatchPay query'
+          ).catch(() => null);
+          if (res?.settled) failed += 1;
         } else {
           const res = await db.run(
             "UPDATE deposits SET status = 'failed', admin_note = 'Expired after 1 hour (unpaid)', processed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
-            [dep.id]
-          );
-          if (res.changes === 1) failed += 1;
-        }
-      }
-    }
-
-    const gw2 = await getGatewayBConfig();
-    const gw2Cfg = gw2.base_url && gw2.mch_id && gw2.payin_key
-      ? { baseUrl: gw2.base_url, mchId: gw2.mch_id, payinKey: gw2.payin_key, payType: gw2.pay_type || '101' }
-      : null;
-
-    const staleB = await db.all(
-      `SELECT * FROM gateway_b_orders
-       WHERE status = 'pending' AND created_at <= DATE_SUB(NOW(), INTERVAL 60 MINUTE)
-       ORDER BY id ASC LIMIT 50`
-    );
-    for (let i = 0; i < staleB.length; i += batchSize) {
-      const chunk = staleB.slice(i, i + batchSize);
-      const results = await Promise.all(
-        chunk.map(async (dep) => {
-          let paidInfo = { paid: false };
-          if (gw2Cfg && dep.mch_order_no) {
-            paidInfo = await queryPayinOrder(dep.mch_order_no, gw2Cfg);
-          }
-          return { dep, paidInfo };
-        })
-      );
-
-      for (const { dep, paidInfo } of results) {
-        if (paidInfo.paid) {
-          const creditAmt = paidInfo.amount > 0 ? paidInfo.amount : dep.amount;
-          try {
-            await db.transaction(async (tx) => {
-              const upd = await tx.run(
-                "UPDATE gateway_b_orders SET status = 'approved', utr_ref = ?, gateway_order_no = ?, admin_note = 'Auto-approved via Gateway B query', processed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
-                [paidInfo.orderNo || dep.utr_ref, paidInfo.orderNo || dep.gateway_order_no, dep.id]
-              );
-              if (upd.changes !== 1) return;
-              await tx.run(
-                'UPDATE users SET total_recharge = total_recharge + ?, gateway_b_recharge_balance = gateway_b_recharge_balance + ? WHERE id = ?',
-                [creditAmt, creditAmt, dep.user_id]
-              );
-              await recordTransaction(
-                dep.user_id,
-                'recharge',
-                'recharge',
-                creditAmt,
-                'credit',
-                `WatchPay Recharge Approved (#${dep.id})`,
-                tx
-              );
-              await incrementGatewayApprovedCount(tx, true);
-              await applyGatewayBTransferOnApproval(tx, dep);
-              approved += 1;
-            });
-          } catch {
-            // Skip on transient lock error
-          }
-        } else {
-          const res = await db.run(
-            "UPDATE gateway_b_orders SET status = 'failed', admin_note = 'Expired after 1 hour (unpaid)', processed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
             [dep.id]
           );
           if (res.changes === 1) failed += 1;
@@ -345,20 +583,26 @@ async function reconcilePendingDeposits() {
 
 async function getUserMergedRechargeRecords(userId) {
   const rowsA = await db.all(
-    'SELECT id, amount, gateway, utr_ref, status, admin_note, created_at FROM deposits WHERE user_id = ? ORDER BY id DESC',
+    `SELECT id, amount, actual_amount, gateway, utr_ref, merchant_order_id, mch_order_no, platform_order_id, gateway_order_no, pay_url, status, admin_note, created_at
+     FROM deposits WHERE user_id = ? ORDER BY id DESC`,
     [userId]
   );
   const rowsB = await db.all(
-    "SELECT id, amount, 'watchpay' AS gateway, utr_ref, status, admin_note, created_at FROM gateway_b_orders WHERE user_id = ? ORDER BY id DESC",
+    "SELECT id, amount, amount AS actual_amount, 'watchpay' AS gateway, utr_ref, mch_order_no AS merchant_order_id, mch_order_no, gateway_order_no AS platform_order_id, gateway_order_no, '' AS pay_url, status, admin_note, created_at FROM gateway_b_orders WHERE user_id = ? ORDER BY id DESC",
     [userId]
   );
   const mapRow = (d) => ({
     id: d.id,
     type: 'recharge',
     direction: 'credit',
-    amount: d.amount,
+    amount: d.actual_amount > 0 ? d.actual_amount : d.amount,
+    requested_amount: d.amount,
+    actual_amount: d.actual_amount || 0,
     gateway: d.gateway,
     utr_ref: d.utr_ref || '',
+    merchant_order_id: d.merchant_order_id || d.mch_order_no || '',
+    platform_order_id: d.platform_order_id || d.gateway_order_no || '',
+    pay_url: d.pay_url || '',
     status: d.status,
     admin_note: d.admin_note || '',
     description: `Wallet Recharge via ${String(d.gateway || 'WATCHPAY').toUpperCase()}`,
@@ -575,6 +819,8 @@ async function reassignUserWithCommissions(user, oldUplineId, newUplineId) {
 module.exports = {
   MISSION_TIERS,
   recordTransaction,
+  processWatchPayDepositSettlement,
+  processWatchPayPayoutSettlement,
   distributeCommissions,
   applyAutoReassignmentBeforeCommission,
   applyGatewayBTransferOnApproval,

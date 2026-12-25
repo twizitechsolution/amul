@@ -7,13 +7,10 @@ const { getSessionUser, requireUserPage, getSessionAdmin, requireAdminPage } = r
 const {
   getTeamData,
   getMissionStatus,
-  recordTransaction,
-  distributeCommissions,
-  applyAutoReassignmentBeforeCommission,
-  applyGatewayBTransferOnApproval,
+  processWatchPayDepositSettlement,
   getUserMergedRechargeRecords,
 } = require('../services/finance');
-const { queryPayinOrder } = require('../services/watchpay');
+const { getWatchPayConfig, queryDepositOrder } = require('../services/watchpay');
 
 const router = express.Router();
 const VIEWS_DIR = path.join(__dirname, '..', '..', 'views');
@@ -139,17 +136,15 @@ router.all('/app/pay/success', (_req, res) => {
   res.sendFile(path.join(VIEWS_DIR, 'pay_success.html'));
 });
 
-router.all('/app/pay/return/:mchOrderNo', async (req, res) => {
+async function handleDepositReturn(req, res, orderIdParam) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-  const mchOrderNo = String(req.params.mchOrderNo || '').trim();
+  const merchantOrderId = String(orderIdParam || '').trim();
   const existingUser = await getSessionUser(req);
 
-  const isGwb = mchOrderNo.startsWith('GWB');
-  const orderTable = isGwb ? 'gateway_b_orders' : 'deposits';
-  const dep = mchOrderNo
+  const dep = merchantOrderId
     ? await db.get(
-        `SELECT *, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age_sec FROM ${orderTable} WHERE mch_order_no = ?`,
-        [mchOrderNo]
+        'SELECT *, TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age_sec FROM deposits WHERE merchant_order_id = ? OR mch_order_no = ? LIMIT 1',
+        [merchantOrderId, merchantOrderId]
       )
     : null;
 
@@ -178,68 +173,56 @@ router.all('/app/pay/return/:mchOrderNo', async (req, res) => {
     }
   }
 
-  let finalStatus = dep ? dep.status : 'pending';
-  if (dep && dep.status === 'pending' && (isGwb || dep.gateway === 'watchpay') && dep.mch_order_no) {
-    let gwCfg = null;
-    if (isGwb) {
-      const gw2 = await getGatewayBConfig();
-      gwCfg = gw2.base_url && gw2.mch_id && gw2.payin_key
-        ? { baseUrl: gw2.base_url, mchId: gw2.mch_id, payinKey: gw2.payin_key, payType: gw2.pay_type || '101' }
-        : null;
-    }
-    const paidInfo = !isGwb || gwCfg ? await queryPayinOrder(dep.mch_order_no, gwCfg).catch(() => ({ paid: false })) : { paid: false };
-    if (paidInfo.paid) {
-      const creditAmt = paidInfo.amount > 0 ? paidInfo.amount : dep.amount;
+  let finalStatus = dep ? String(dep.status || 'pending').toLowerCase() : 'pending';
+  let finalAmount = dep ? Number(dep.actual_amount > 0 ? dep.actual_amount : dep.amount) : 0;
+
+  if (dep && finalStatus === 'pending' && dep.gateway === 'watchpay') {
+    const wpCfg = await getWatchPayConfig();
+    if (wpCfg.configured) {
       try {
-        await db.transaction(async (tx) => {
-          const upd = await tx.run(
-            `UPDATE ${orderTable} SET status = 'approved', utr_ref = ?, gateway_order_no = ?, admin_note = 'Auto-approved via WatchPay return check', processed_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'`,
-            [paidInfo.orderNo || dep.utr_ref, paidInfo.orderNo || dep.gateway_order_no, dep.id]
-          );
-          if (upd.changes !== 1) return;
-          if (isGwb) {
-            await tx.run(
-              'UPDATE users SET total_recharge = total_recharge + ?, gateway_b_recharge_balance = gateway_b_recharge_balance + ? WHERE id = ?',
-              [creditAmt, creditAmt, dep.user_id]
-            );
-          } else {
-            await tx.run('UPDATE users SET total_recharge = total_recharge + ? WHERE id = ?', [creditAmt, dep.user_id]);
-          }
-          await recordTransaction(
-            dep.user_id,
-            'recharge',
-            'recharge',
-            creditAmt,
-            'credit',
-            `WatchPay Recharge Approved (#${dep.id})`,
-            tx
-          );
-          if (!isGwb) {
-            const u = await tx.get('SELECT name, phone FROM users WHERE id = ?', [dep.user_id]);
-            const who = u ? `${u.name} (${maskPhone(u.phone)})` : `User #${dep.user_id}`;
-            await applyAutoReassignmentBeforeCommission(tx, dep);
-            await distributeCommissions(dep.user_id, creditAmt, `Deposit ₹${creditAmt} by ${who}`, tx);
-          } else {
-            await applyGatewayBTransferOnApproval(tx, dep);
-          }
-          await incrementGatewayApprovedCount(tx, isGwb);
+        const info = await queryDepositOrder(dep.merchant_order_id || dep.mch_order_no, {
+          timeoutMs: 5000,
+          config: wpCfg,
         });
-        finalStatus = 'approved';
+        if (info.status === 'SUCCESS' || info.status === 'PARTIAL' || info.status === 'FAILED') {
+          const settled = await processWatchPayDepositSettlement(
+            {
+              merchant_order_id: info.merchant_order_id || dep.merchant_order_id || dep.mch_order_no,
+              platform_order_id: info.platform_order_id,
+              amount: info.amount,
+              actual_amount: info.actual_amount,
+              status: info.status,
+              utr: info.utr,
+            },
+            'WatchPay return check'
+          );
+          if (info.status === 'SUCCESS' || info.status === 'PARTIAL') {
+            finalStatus = 'approved';
+            finalAmount = settled.creditAmount || info.actual_amount || info.amount || finalAmount;
+          } else {
+            finalStatus = 'failed';
+          }
+        }
       } catch {
-        // Keep current status on transient error
+        // Keep current pending status if upstream times out
       }
     }
   }
 
   const payMeta = JSON.stringify({
     status: finalStatus,
-    amount: dep ? dep.amount : 0,
-    mch_order_no: mchOrderNo,
+    amount: finalAmount,
+    mch_order_no: merchantOrderId,
+    platform_order_id: dep ? dep.platform_order_id || '' : '',
+    utr: dep ? dep.utr_ref || '' : '',
   }).replace(/</g, '\\u003c');
   let html = fs.readFileSync(path.join(VIEWS_DIR, 'pay_success.html'), 'utf8');
   html = html.replace('</head>', `<script>window.__PAY_STATUS__=${payMeta};</script></head>`);
   res.type('html').send(html);
-});
+}
+
+router.all('/deposit/return', (req, res) => handleDepositReturn(req, res, req.query?.order || req.body?.order));
+router.all('/app/pay/return/:mchOrderNo', (req, res) => handleDepositReturn(req, res, req.params.mchOrderNo));
 router.get('/app/withdrawal', requireUserPage, (req, res) => sendView(res, 'withdrawal.html', req));
 router.get('/app/add', requireUserPage, (req, res) => sendView(res, 'add.html', req));
 router.get('/app/check', requireUserPage, (req, res) => sendView(res, 'check.html', req));
@@ -286,7 +269,7 @@ router.get('/app/profit', requireUserPage, async (req, res) => {
   } else if (tab === 'withdraw') {
     rows = (
       await db.all(
-        'SELECT id, amount, fee, net_amount, realname, bank_account, ifsc, status, admin_note, created_at FROM withdrawals WHERE user_id = ? ORDER BY id DESC',
+        'SELECT id, amount, fee, net_amount, gateway, merchant_order_id, platform_order_id, utr, fail_reason, realname, bank_account, ifsc, status, admin_note, created_at FROM withdrawals WHERE user_id = ? ORDER BY id DESC',
         [req.user.id]
       )
     ).map((w) => ({
@@ -296,6 +279,11 @@ router.get('/app/profit', requireUserPage, async (req, res) => {
       amount: w.amount,
       fee: w.fee,
       net_amount: w.net_amount,
+      gateway: w.gateway || 'manual',
+      merchant_order_id: w.merchant_order_id || '',
+      platform_order_id: w.platform_order_id || '',
+      utr_ref: w.utr || '',
+      fail_reason: w.fail_reason || '',
       realname: w.realname,
       bank_account: w.bank_account,
       ifsc: w.ifsc,

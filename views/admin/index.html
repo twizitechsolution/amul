@@ -606,24 +606,41 @@
           </div>
         </div>
 
-        <!-- Card 3: Payment Gateway (WatchPay & UPI) -->
+        <!-- Card 3: Payment Gateway (WatchPay SHA256 & Manual UPI) -->
         <div class="set-card">
           <div class="set-card-head">
             <div class="set-card-title">
               <span class="set-card-ico" style="background:#ECFDF5;color:#15803D;"><i class="fa-solid fa-credit-card"></i></span>
               <span>WatchPay Gateway &amp; Manual UPI</span>
             </div>
-            <span class="set-card-sub">Automated checkout credentials &amp; fallback UPI</span>
+            <span class="set-card-sub">watchpay.cc API credentials (SHA256 Pay-in &amp; Pay-out) &amp; fallback UPI</span>
           </div>
           <div class="set-grid">
-            <div class="fg"><label>WatchPay Auto Gateway (1=On, 0=Manual)</label><input type="number" name="watchpay_enabled" min="0" max="1" /></div>
-            <div class="fg"><label>WatchPay Base URL</label><input type="text" name="watchpay_base_url" placeholder="https://api.wataiglobal.com" /></div>
-            <div class="fg"><label>WatchPay Merchant ID (mch_id)</label><input type="text" name="watchpay_mch_id" placeholder="100225477" /></div>
-            <div class="fg"><label>WatchPay Payin Key</label><input type="text" name="watchpay_payin_key" /></div>
-            <div class="fg"><label>WatchPay Pay Type (101=Paytm, 102=UPI)</label><input type="text" name="watchpay_pay_type" placeholder="101" /></div>
-            <div class="fg"><label>Site Base URL (Optional Override)</label><input type="text" name="site_base_url" placeholder="https://yourdomain.com" /></div>
+            <div class="fg">
+              <label>WatchPay Pay-in Enabled</label>
+              <select name="watchpay_enabled">
+                <option value="1">Enabled (Auto Redirect)</option>
+                <option value="0">Disabled (Manual UPI)</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label>WatchPay Pay-out Enabled (Auto Withdraw)</label>
+              <select name="watchpay_payout_enabled">
+                <option value="0">Disabled (Manual Review)</option>
+                <option value="1">Enabled (Auto Payout API)</option>
+              </select>
+            </div>
+            <div class="fg"><label>WatchPay Base URL</label><input type="text" name="watchpay_base_url" placeholder="https://watchpay.cc" /></div>
+            <div class="fg"><label>Site Base URL (Callback Origin)</label><input type="text" name="site_base_url" placeholder="https://amul.tgdtuht.site" /></div>
+            <div class="fg"><label>WatchPay API Key (X-Api-Key)</label><input type="text" name="watchpay_api_key" placeholder="Enter X-Api-Key from WatchPay" autocomplete="off" /></div>
+            <div class="fg"><label>WatchPay API Secret (X-Api-Secret, backend only)</label><input type="password" name="watchpay_api_secret" placeholder="Leave blank to keep existing secret" autocomplete="new-password" /></div>
             <div class="fg"><label>UPI ID (for Manual Recharge)</label><input type="text" name="upi_id" placeholder="e.g. 9234502187@mbkns" /></div>
             <div class="fg"><label>UPI Payee Name</label><input type="text" name="upi_name" placeholder="AMUL Pay" /></div>
+            <div class="fg" style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.6;">
+              <strong>Webhook URLs (set in WatchPay Merchant Portal):</strong><br/>
+              Deposit Webhook: <code id="wpDepHook">/api/webhooks/watchpay/deposit</code><br/>
+              Payout Webhook: <code id="wpOutHook">/api/webhooks/watchpay/payout</code>
+            </div>
           </div>
         </div>
 
@@ -1768,9 +1785,20 @@
         if (form.elements[k]) {
           if (k === 'withdrawal_start_hour') form.elements[k].value = to12hDisplay(v, '07:00 AM');
           else if (k === 'withdrawal_end_hour') form.elements[k].value = to12hDisplay(v, '06:00 PM');
-          else form.elements[k].value = v;
+          else if (k === 'watchpay_api_secret') {
+            form.elements[k].value = '';
+            form.elements[k].placeholder =
+              res.settings.watchpay_api_secret_configured === '1'
+                ? 'Configured (leave blank to keep existing secret)'
+                : 'Enter X-Api-Secret from WatchPay';
+          } else form.elements[k].value = v;
         }
       }
+      const baseOrigin = (res.settings.site_base_url || window.location.origin).replace(/\/+$/, '');
+      const depEl = document.getElementById('wpDepHook');
+      const outEl = document.getElementById('wpOutHook');
+      if (depEl) depEl.textContent = `${baseOrigin}/api/webhooks/watchpay/deposit`;
+      if (outEl) outEl.textContent = `${baseOrigin}/api/webhooks/watchpay/payout`;
       const prev = document.getElementById('qrSettingsPreview');
       if (res.settings.upi_qr_image) {
         prev.src = res.settings.upi_qr_image;

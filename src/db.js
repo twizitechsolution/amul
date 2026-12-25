@@ -168,6 +168,58 @@ async function initSchema() {
       "INSERT INTO settings (`key`, value) VALUES ('backfilled_admin_direct_withdraw', '1') ON DUPLICATE KEY UPDATE value = '1'"
     );
   }
+
+  // Idempotent column migrations for WatchPay (watchpay.cc) SHA256 Pay-in & Pay-out
+  async function ensureColumn(table, column, definition) {
+    const exists = await db.get(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+      [dbName, table, column]
+    );
+    if (!exists) {
+      await db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  }
+
+  await ensureColumn('deposits', 'actual_amount', 'DOUBLE NOT NULL DEFAULT 0 AFTER amount');
+  await ensureColumn('deposits', 'currency', "VARCHAR(16) NOT NULL DEFAULT 'INR' AFTER actual_amount");
+  await ensureColumn('deposits', 'merchant_order_id', 'VARCHAR(128) NULL AFTER mch_order_no');
+  await ensureColumn('deposits', 'platform_order_id', "VARCHAR(128) NOT NULL DEFAULT '' AFTER gateway_order_no");
+  await ensureColumn('deposits', 'pay_url', 'TEXT NULL AFTER platform_order_id');
+  await ensureColumn('deposits', 'raw_callback', 'LONGTEXT NULL AFTER pay_url');
+  await ensureColumn('deposits', 'completed_at', 'DATETIME NULL AFTER processed_at');
+
+  const depIdx = await db.get(
+    `SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'deposits' AND INDEX_NAME = 'uq_deposits_merchant_order_id'`,
+    [dbName]
+  );
+  if (!depIdx) {
+    await db.run('ALTER TABLE deposits ADD UNIQUE KEY uq_deposits_merchant_order_id (merchant_order_id)');
+  }
+
+  await ensureColumn('withdrawals', 'currency', "VARCHAR(16) NOT NULL DEFAULT 'INR' AFTER from_commission");
+  await ensureColumn('withdrawals', 'gateway', "VARCHAR(64) NOT NULL DEFAULT 'manual' AFTER currency");
+  await ensureColumn('withdrawals', 'merchant_order_id', 'VARCHAR(128) NULL AFTER gateway');
+  await ensureColumn('withdrawals', 'platform_order_id', "VARCHAR(128) NOT NULL DEFAULT '' AFTER merchant_order_id");
+  await ensureColumn('withdrawals', 'utr', "VARCHAR(128) NOT NULL DEFAULT '' AFTER platform_order_id");
+  await ensureColumn('withdrawals', 'fail_reason', "VARCHAR(255) NOT NULL DEFAULT '' AFTER utr");
+  await ensureColumn('withdrawals', 'raw_callback', 'LONGTEXT NULL AFTER fail_reason');
+  await ensureColumn('withdrawals', 'completed_at', 'DATETIME NULL AFTER processed_at');
+
+  const wdIdx = await db.get(
+    `SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'withdrawals' AND INDEX_NAME = 'uq_withdrawals_merchant_order_id'`,
+    [dbName]
+  );
+  if (!wdIdx) {
+    await db.run('ALTER TABLE withdrawals ADD UNIQUE KEY uq_withdrawals_merchant_order_id (merchant_order_id)');
+  }
+
+  await ensureColumn('transactions', 'balance_before', 'DOUBLE NULL AFTER amount');
+  await ensureColumn('transactions', 'balance_after', 'DOUBLE NULL AFTER balance_before');
+  await ensureColumn('transactions', 'reference_id', "VARCHAR(128) NOT NULL DEFAULT '' AFTER balance_after");
+  await ensureColumn('transactions', 'status', "VARCHAR(32) NOT NULL DEFAULT 'SUCCESS' AFTER reference_id");
 }
 
 async function seedData() {
@@ -187,11 +239,11 @@ async function seedData() {
     upi_id: '9234502187@mbkns',
     upi_name: 'AMUL Pay',
     upi_qr_image: '',
-    watchpay_enabled: '1',
-    watchpay_base_url: 'https://interface.sskking.com',
-    watchpay_mch_id: '222887002',
-    watchpay_payin_key: '8979d78b437948f18c14628ff1ad5f41',
-    watchpay_pay_type: '101',
+    watchpay_enabled: '0',
+    watchpay_base_url: 'https://watchpay.cc',
+    watchpay_api_key: '',
+    watchpay_api_secret: '',
+    watchpay_payout_enabled: '0',
     site_base_url: 'https://amul.tgdtuht.site',
     master_upline_phone: '7013893166',
     auto_reassign_enabled: '1',

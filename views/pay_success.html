@@ -119,7 +119,7 @@
   </div>
   <script>
     (function () {
-      const st = String((window.__PAY_STATUS__ && window.__PAY_STATUS__.status) || 'approved').toLowerCase();
+      const st = String((window.__PAY_STATUS__ && window.__PAY_STATUS__.status) || 'pending').toLowerCase();
       const circle = document.getElementById('statusCircle');
       const icon = document.getElementById('statusIcon');
       const title = document.getElementById('statusTitle');
