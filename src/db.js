@@ -243,7 +243,6 @@ async function seedData() {
     watchpay_base_url: 'https://watchpay.cc',
     watchpay_api_key: '',
     watchpay_api_secret: '',
-    watchpay_payout_enabled: '0',
     site_base_url: 'https://amul.tgdtuht.site',
     master_upline_phone: '7013893166',
     auto_reassign_enabled: '1',

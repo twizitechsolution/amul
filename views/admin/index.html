@@ -623,13 +623,6 @@
                 <option value="0">Disabled (Manual UPI)</option>
               </select>
             </div>
-            <div class="fg">
-              <label>WatchPay Pay-out Enabled (Auto Withdraw)</label>
-              <select name="watchpay_payout_enabled">
-                <option value="0">Disabled (Manual Review)</option>
-                <option value="1">Enabled (Auto Payout API)</option>
-              </select>
-            </div>
             <div class="fg"><label>WatchPay Base URL</label><input type="text" name="watchpay_base_url" placeholder="https://watchpay.cc" /></div>
             <div class="fg"><label>Site Base URL (Callback Origin)</label><input type="text" name="site_base_url" placeholder="https://amul.tgdtuht.site" /></div>
             <div class="fg"><label>WatchPay API Key (X-Api-Key)</label><input type="text" name="watchpay_api_key" placeholder="Enter X-Api-Key from WatchPay" autocomplete="off" /></div>
@@ -637,9 +630,8 @@
             <div class="fg"><label>UPI ID (for Manual Recharge)</label><input type="text" name="upi_id" placeholder="e.g. 9234502187@mbkns" /></div>
             <div class="fg"><label>UPI Payee Name</label><input type="text" name="upi_name" placeholder="AMUL Pay" /></div>
             <div class="fg" style="grid-column:1/-1;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:12px;color:#475569;line-height:1.6;">
-              <strong>Webhook URLs (set in WatchPay Merchant Portal):</strong><br/>
-              Deposit Webhook: <code id="wpDepHook">/api/webhooks/watchpay/deposit</code><br/>
-              Payout Webhook: <code id="wpOutHook">/api/webhooks/watchpay/payout</code>
+              <strong>Deposit Webhook URL (set in WatchPay Merchant Portal):</strong><br/>
+              <code id="wpDepHook">/api/webhooks/watchpay/deposit</code>
             </div>
           </div>
         </div>
@@ -1796,9 +1788,7 @@
       }
       const baseOrigin = (res.settings.site_base_url || window.location.origin).replace(/\/+$/, '');
       const depEl = document.getElementById('wpDepHook');
-      const outEl = document.getElementById('wpOutHook');
       if (depEl) depEl.textContent = `${baseOrigin}/api/webhooks/watchpay/deposit`;
-      if (outEl) outEl.textContent = `${baseOrigin}/api/webhooks/watchpay/payout`;
       const prev = document.getElementById('qrSettingsPreview');
       if (res.settings.upi_qr_image) {
         prev.src = res.settings.upi_qr_image;

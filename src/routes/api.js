@@ -8,7 +8,6 @@ const {
   MISSION_TIERS,
   recordTransaction,
   processWatchPayDepositSettlement,
-  processWatchPayPayoutSettlement,
   distributeCommissions,
   applyAutoReassignmentBeforeCommission,
   applyGatewayBTransferOnApproval,
@@ -22,7 +21,6 @@ const {
   getWatchPayConfig,
   createDepositOrder,
   bindDepositUtr,
-  createPayoutOrder,
   verifySign,
 } = require('../services/watchpay');
 
@@ -465,32 +463,6 @@ router.post('/webhooks/watchpay/deposit', async (req, res) => {
   return res.status(200).type('text/plain').send('success');
 });
 
-// WatchPay Public Payout Webhook (SHA256 + constant-time verification + atomic refund on FAILED)
-router.post('/webhooks/watchpay/payout', async (req, res) => {
-  const payload = req.body || {};
-  const wpCfg = await getWatchPayConfig();
-
-  if (!wpCfg.apiSecret || !verifySign(payload, wpCfg.apiSecret)) {
-    return res.status(400).type('text/plain').send('invalid sign');
-  }
-
-  const merchantOrderId = String(payload.merchant_order_id || '').trim();
-  if (!merchantOrderId) {
-    return res.status(400).type('text/plain').send('missing merchant_order_id');
-  }
-
-  try {
-    const result = await processWatchPayPayoutSettlement(payload, 'WatchPay payout webhook');
-    if (!result.found) {
-      return res.status(404).type('text/plain').send('order not found');
-    }
-  } catch (_err) {
-    return res.status(500).type('text/plain').send('fail');
-  }
-
-  return res.status(200).type('text/plain').send('success');
-});
-
 // Dedicated Pay Page Data & QR
 router.get('/pay/:orderId', requireUserApi, async (req, res) => {
   const orderId = parseInt(req.params.orderId, 10);
@@ -711,10 +683,6 @@ router.post('/withdraw', requireUserApi, async (req, res) => {
 
   const fee = Math.round(amount * (feePct / 100) * 100) / 100;
   const netAmount = Math.round((amount - fee) * 100) / 100;
-  const wpCfg = await getWatchPayConfig();
-  const autoPayout = wpCfg.payoutEnabled && wpCfg.configured;
-  const wdRand = crypto.randomBytes(4).toString('hex').toUpperCase();
-  const wdMerchantOrderId = `WD_${Date.now()}_${wdRand}`;
   let withdrawalId = 0;
 
   try {
@@ -745,21 +713,9 @@ router.post('/withdraw', requireUserApi, async (req, res) => {
         [amount, fromComm, req.user.id]
       );
       const ins = await tx.run(
-        `INSERT INTO withdrawals (user_id, amount, fee, net_amount, from_commission, currency, gateway, merchant_order_id, realname, bank_account, ifsc, status)
-         VALUES (?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?, ?, ?)`,
-        [
-          req.user.id,
-          amount,
-          fee,
-          netAmount,
-          fromComm,
-          autoPayout ? 'watchpay' : 'manual',
-          wdMerchantOrderId,
-          bank.realname,
-          bank.bank_account,
-          bank.ifsc,
-          autoPayout ? 'processing' : 'pending',
-        ]
+        `INSERT INTO withdrawals (user_id, amount, fee, net_amount, from_commission, currency, gateway, realname, bank_account, ifsc, status)
+         VALUES (?, ?, ?, ?, ?, 'INR', 'manual', ?, ?, ?, 'pending')`,
+        [req.user.id, amount, fee, netAmount, fromComm, bank.realname, bank.bank_account, bank.ifsc]
       );
       withdrawalId = Number(ins.lastInsertRowid);
       await recordTransaction(
@@ -774,8 +730,8 @@ router.post('/withdraw', requireUserApi, async (req, res) => {
         {
           balanceBefore: balBefore,
           balanceAfter: balAfter,
-          referenceId: wdMerchantOrderId,
-          status: autoPayout ? 'PROCESSING' : 'PENDING',
+          referenceId: `WD_${withdrawalId}`,
+          status: 'PENDING',
         }
       );
     });
@@ -784,54 +740,6 @@ router.post('/withdraw', requireUserApi, async (req, res) => {
       return res.status(400).json({ ok: false, error: err.message });
     }
     return res.status(500).json({ ok: false, error: 'Failed to submit withdrawal.' });
-  }
-
-  if (autoPayout) {
-    try {
-      const configuredBase = String(await getSetting('site_base_url', '')).trim().replace(/\/+$/, '');
-      const host = req.get('host') || 'localhost:3000';
-      const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
-      const proto = isLocal ? 'http' : 'https';
-      const baseOrigin = configuredBase || `${proto}://${host}`;
-      const notifyUrl = `${baseOrigin}/api/webhooks/watchpay/payout`;
-
-      const wpPayout = await createPayoutOrder({
-        merchantOrderId: wdMerchantOrderId,
-        amount: netAmount,
-        accountName: bank.realname,
-        accountNumber: bank.bank_account,
-        ifscCode: bank.ifsc,
-        notifyUrl,
-        currency: 'INR',
-        ext: String(req.user.id),
-        config: wpCfg,
-      });
-
-      await db.run(
-        `UPDATE withdrawals SET platform_order_id = ?, status = 'processing', admin_note = 'Submitted to WatchPay Payout' WHERE id = ?`,
-        [wpPayout.order_id, withdrawalId]
-      );
-
-      return res.json({
-        ok: true,
-        withdrawal_id: withdrawalId,
-        merchant_order_id: wdMerchantOrderId,
-        platform_order_id: wpPayout.order_id,
-        status: 'PROCESSING',
-        message: 'Withdrawal submitted and is processing via WatchPay!',
-      });
-    } catch (err) {
-      const reason = String(err.message || 'WatchPay payout error').slice(0, 220);
-      await processWatchPayPayoutSettlement(
-        {
-          merchant_order_id: wdMerchantOrderId,
-          status: 'FAILED',
-          fail_reason: reason,
-        },
-        'WatchPay payout API error'
-      ).catch(() => {});
-      return res.status(400).json({ ok: false, error: `Payout failed and amount refunded: ${reason}` });
-    }
   }
 
   res.json({ ok: true, withdrawal_id: withdrawalId, message: 'Withdrawal request submitted successfully!' });

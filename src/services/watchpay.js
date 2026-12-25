@@ -59,12 +59,11 @@ function toBooleanSetting(val, fallback = false) {
 }
 
 async function getWatchPayConfig() {
-  const [enabledRaw, baseUrlRaw, apiKeyRaw, apiSecretRaw, payoutEnabledRaw] = await Promise.all([
+  const [enabledRaw, baseUrlRaw, apiKeyRaw, apiSecretRaw] = await Promise.all([
     getSetting('watchpay_enabled', '0'),
     getSetting('watchpay_base_url', 'https://watchpay.cc'),
     getSetting('watchpay_api_key', ''),
     getSetting('watchpay_api_secret', ''),
-    getSetting('watchpay_payout_enabled', '0'),
   ]);
 
   const baseUrl = String(baseUrlRaw || 'https://watchpay.cc').trim().replace(/\/+$/, '');
@@ -73,7 +72,6 @@ async function getWatchPayConfig() {
 
   return {
     enabled: toBooleanSetting(enabledRaw, false),
-    payoutEnabled: toBooleanSetting(payoutEnabledRaw, false),
     baseUrl,
     apiKey,
     apiSecret,
@@ -194,66 +192,6 @@ async function bindDepositUtr(merchantOrderId, utr, { config = null } = {}) {
   );
 }
 
-/**
- * 4. Create Withdrawal (Pay-out): POST {base_url}/api/v1/payout/create
- */
-async function createPayoutOrder({
-  merchantOrderId,
-  amount,
-  accountName,
-  accountNumber,
-  ifscCode,
-  notifyUrl,
-  currency = 'INR',
-  ext = '',
-  config = null,
-}) {
-  const payload = {
-    merchant_order_id: String(merchantOrderId),
-    amount: Number(amount).toFixed(2),
-    account_name: String(accountName),
-    account_number: String(accountNumber),
-    ifsc_code: String(ifscCode).toUpperCase(),
-    notify_url: String(notifyUrl),
-    currency: String(currency || 'INR').toUpperCase(),
-  };
-  if (ext !== undefined && ext !== null && String(ext).trim() !== '') {
-    payload.ext = String(ext);
-  }
-
-  const data = await postWatchPay('/api/v1/payout/create', payload, { config });
-  return {
-    order_id: String(data.order_id || ''),
-    gateway: String(data.gateway || 'watchpay'),
-    gateway_order_no: String(data.gateway_order_no || ''),
-    status: String(data.status || 'PROCESSING').toUpperCase(),
-    amount: Number(data.amount || amount),
-    raw: data,
-  };
-}
-
-/**
- * 5. Query Withdrawal Status: POST {base_url}/api/v1/payout/query
- */
-async function queryPayoutOrder(merchantOrderId, { timeoutMs = 5000, config = null } = {}) {
-  const data = await postWatchPay(
-    '/api/v1/payout/query',
-    { merchant_order_id: String(merchantOrderId) },
-    { timeoutMs, config }
-  );
-  return {
-    merchant_order_id: String(data.merchant_order_id || merchantOrderId),
-    platform_order_id: String(data.platform_order_id || data.order_id || ''),
-    amount: Number(data.amount || 0),
-    status: String(data.status || 'PROCESSING').toUpperCase(),
-    utr: String(data.utr || ''),
-    fail_reason: String(data.fail_reason || ''),
-    ext: data.ext ?? '',
-    completed_at: data.completed_at || null,
-    raw: data,
-  };
-}
-
 module.exports = {
   signParams,
   verifySign,
@@ -262,6 +200,4 @@ module.exports = {
   createDepositOrder,
   queryDepositOrder,
   bindDepositUtr,
-  createPayoutOrder,
-  queryPayoutOrder,
 };
