@@ -107,61 +107,95 @@
 <body>
   <div class="app-shell">
     <div class="success-card">
-      <div class="check-circle" id="statusCircle"><i class="fa-solid fa-check" id="statusIcon"></i></div>
-      <h1 id="statusTitle">Payment Successful!</h1>
-      <p id="statusDesc">Your recharge payment has been verified and credited to your Recharge Wallet.</p>
-      <div class="redir-pill">
+      <div class="check-circle pending" id="statusCircle"><i class="fa-regular fa-clock" id="statusIcon"></i></div>
+      <h1 id="statusTitle">Checking Payment Status...</h1>
+      <p id="statusDesc">Please wait while we verify your payment with WatchPay.</p>
+      <div id="orderMeta" style="display:none;background:#FAF7F7;border:1px solid #ECE2E2;border-radius:12px;padding:10px 12px;margin-bottom:16px;font-size:12.5px;color:#4A393B;text-align:left;line-height:1.7;"></div>
+      <div class="redir-pill" id="redirPill">
         <i class="fa-solid fa-spinner fa-spin"></i>
-        <span>Redirecting to Transaction History in <span id="sec">2</span>s...</span>
+        <span id="redirText">Opening Deposit History...</span>
       </div>
-      <a href="/app/profit?tab=recharge" target="_top" class="go-btn">View Transaction History</a>
+      <a id="historyBtn" href="/app/profit?tab=recharge" target="_top" class="go-btn">Open Deposit History</a>
     </div>
   </div>
   <script>
     (function () {
-      const st = String((window.__PAY_STATUS__ && window.__PAY_STATUS__.status) || 'pending').toLowerCase();
+      const meta = window.__PAY_STATUS__ || {};
+      const st = String(meta.status || 'pending').toLowerCase();
+      const baseOrigin = (meta.base_origin || window.location.origin).replace(/\/+$/, '');
+      const fullHistoryUrl = baseOrigin + '/app/profit?tab=recharge';
+
       const circle = document.getElementById('statusCircle');
       const icon = document.getElementById('statusIcon');
       const title = document.getElementById('statusTitle');
       const desc = document.getElementById('statusDesc');
-      if (st === 'pending') {
-        document.title = 'Payment Verification Pending | AMUL';
-        circle.classList.add('pending');
-        icon.className = 'fa-regular fa-clock';
-        title.textContent = 'Verification Pending';
-        desc.textContent = 'We have not received bank confirmation yet. Your wallet will credit automatically once verified; wrong or fake UTRs will automatically fail.';
+      const pill = document.getElementById('redirPill');
+      const btn = document.getElementById('historyBtn');
+      const orderMeta = document.getElementById('orderMeta');
+
+      btn.href = fullHistoryUrl;
+
+      const metaLines = [];
+      if (meta.mch_order_no) metaLines.push(`<div><strong>Order ID:</strong> ${meta.mch_order_no}</div>`);
+      if (Number(meta.amount) > 0) metaLines.push(`<div><strong>Amount:</strong> ₹${Number(meta.amount).toFixed(2)}</div>`);
+      if (meta.utr) metaLines.push(`<div><strong>UTR:</strong> ${meta.utr}</div>`);
+      if (metaLines.length) {
+        orderMeta.innerHTML = metaLines.join('');
+        orderMeta.style.display = 'block';
+      }
+
+      circle.className = 'check-circle';
+      if (st === 'approved' || st === 'success' || st === 'partial') {
+        document.title = 'Payment Successful | AMUL';
+        icon.className = 'fa-solid fa-check';
+        title.textContent = 'Payment Successful!';
+        desc.textContent = 'Your deposit has been verified and credited to your Recharge Wallet.';
       } else if (st === 'failed' || st === 'rejected' || st === 'cancelled') {
         document.title = 'Payment Failed | AMUL';
         circle.classList.add('failed');
         icon.className = 'fa-solid fa-xmark';
         title.textContent = 'Payment Failed';
-        desc.textContent = 'Payment could not be verified or was cancelled. Please try again with a valid UPI payment.';
-      }
-    })();
-    const inIframe = (() => {
-      try { return window.top && window.top !== window.self; } catch (_e) { return true; }
-    })();
-    const targetUrl = '/app/profit?tab=recharge';
-    let left = 2;
-    const t = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(t);
-        if (inIframe) {
-          try {
-            window.top.location.replace(window.location.origin + targetUrl);
-            return;
-          } catch (_e) {
-            const pill = document.querySelector('.redir-pill');
-            if (pill) pill.innerHTML = '<i class="fa-solid fa-hand-pointer"></i><span>Tap below to open Transaction History</span>';
-            return;
-          }
-        }
-        window.location.replace(targetUrl);
+        desc.textContent = 'Payment could not be completed or was cancelled. Please try again.';
       } else {
-        document.getElementById('sec').textContent = left;
+        document.title = 'Payment Processing | AMUL';
+        circle.classList.add('pending');
+        icon.className = 'fa-regular fa-clock';
+        title.textContent = 'Order Received — Pending';
+        desc.textContent = 'Your UTR/order is being verified with the bank. Your wallet updates automatically as soon as WatchPay confirms.';
       }
-    }, 1000);
+
+      const inIframe = (function () {
+        try { return window.top && window.top !== window.self; } catch (_e) { return true; }
+      })();
+
+      if (inIframe) {
+        // Attempt clean top-level breakout so user leaves gateway domain completely
+        try {
+          window.top.location.replace(fullHistoryUrl);
+          return;
+        } catch (_e) {
+          // Cross-origin sandbox blocked auto breakout — NEVER redirect inside iframe!
+          // Show clean manual CTA using target="_top" (works with user activation).
+          pill.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i><span>Tap button below to return to Amul</span>';
+          btn.textContent = 'Return to Amul Deposit History →';
+          return;
+        }
+      }
+
+      // Normal top-level redirect: return quickly to Deposit History
+      let left = 1;
+      const redirText = document.getElementById('redirText');
+      if (redirText) redirText.textContent = 'Redirecting to Deposit History in ' + left + 's...';
+      const t = setInterval(function () {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(t);
+          window.location.replace(fullHistoryUrl);
+        } else if (redirText) {
+          redirText.textContent = 'Redirecting to Deposit History in ' + left + 's...';
+        }
+      }, 1000);
+    })();
   </script>
 </body>
 </html>

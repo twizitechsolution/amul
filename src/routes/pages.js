@@ -148,7 +148,8 @@ async function handleDepositReturn(req, res, orderIdParam) {
       )
     : null;
 
-  if (!existingUser && dep) {
+  const isIframeReq = String(req.get('sec-fetch-dest') || '').toLowerCase() === 'iframe';
+  if (!existingUser && dep && !isIframeReq) {
     const within30Min = Number(dep.age_sec ?? 99999) <= 30 * 60;
     const user = within30Min
       ? await db.get("SELECT id FROM users WHERE id = ? AND status = 'active'", [dep.user_id])
@@ -209,12 +210,18 @@ async function handleDepositReturn(req, res, orderIdParam) {
     }
   }
 
+  const configuredBase = String((await getAllSettings()).site_base_url || '').trim().replace(/\/+$/, '');
+  const host = req.get('host') || 'localhost:3000';
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const baseOrigin = configuredBase || `${isLocal ? 'http' : 'https'}://${host}`;
+
   const payMeta = JSON.stringify({
     status: finalStatus,
     amount: finalAmount,
     mch_order_no: merchantOrderId,
     platform_order_id: dep ? dep.platform_order_id || '' : '',
     utr: dep ? dep.utr_ref || '' : '',
+    base_origin: baseOrigin,
   }).replace(/</g, '\\u003c');
   let html = fs.readFileSync(path.join(VIEWS_DIR, 'pay_success.html'), 'utf8');
   html = html.replace('</head>', `<script>window.__PAY_STATUS__=${payMeta};</script></head>`);

@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Login</title>
+  <script>
+    (function () {
+      try {
+        if (window.top && window.top !== window.self) {
+          window.top.location.replace(window.location.href);
+        }
+      } catch (_e) {}
+    })();
+  </script>
   <link rel="icon" href="/assets/img/logo_a.png" />
   <link rel="preload" as="image" href="/assets/banners/login-banner.jpg" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
