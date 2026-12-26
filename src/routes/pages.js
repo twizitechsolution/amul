@@ -3,7 +3,14 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { db, getAllSettings, getGatewayBConfig, incrementGatewayApprovedCount } = require('../db');
 const { generateToken } = require('../auth');
-const { getSessionUser, requireUserPage, getSessionAdmin, requireAdminPage } = require('../middleware');
+const {
+  getSessionUser,
+  requireUserPage,
+  getSessionAdmin,
+  requireAdminPage,
+  isCrossOriginIframe,
+  sendIframeReturnBridge,
+} = require('../middleware');
 const {
   getTeamData,
   getMissionStatus,
@@ -101,12 +108,14 @@ async function sendView(res, filename, req = null, pageData = null) {
 router.get(['/', '/app', '/app/'], async (req, res) => {
   const user = await getSessionUser(req);
   if (user) return res.redirect('/app/home');
+  if (isCrossOriginIframe(req)) return sendIframeReturnBridge(req, res);
   return res.redirect('/h5/pages/reset/login');
 });
 
 // Auth pages
 router.get('/h5/pages/reset/login', async (req, res) => {
   if (await getSessionUser(req)) return res.redirect('/app/home');
+  if (isCrossOriginIframe(req)) return sendIframeReturnBridge(req, res);
   await sendView(res, 'login.html');
 });
 

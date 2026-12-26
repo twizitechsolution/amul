@@ -145,7 +145,13 @@
       }
 
       circle.className = 'check-circle';
-      if (st === 'approved' || st === 'success' || st === 'partial') {
+      if (meta.bridge_only) {
+        document.title = 'Return to Amul | AMUL';
+        circle.classList.add('pending');
+        icon.className = 'fa-solid fa-shield-halved';
+        title.textContent = 'Payment Request Received';
+        desc.textContent = 'Your session is safe on Amul. Tap below to view your live deposit status in Deposit History.';
+      } else if (st === 'approved' || st === 'success' || st === 'partial') {
         document.title = 'Payment Successful | AMUL';
         icon.className = 'fa-solid fa-check';
         title.textContent = 'Payment Successful!';

@@ -1,5 +1,31 @@
-const { db } = require('./db');
+const path = require('node:path');
+const fs = require('node:fs');
+const { db, getSetting } = require('./db');
 const { creditDueDailyIncome } = require('./services/finance');
+
+const PAY_RETURN_VIEW = path.join(__dirname, '..', 'views', 'pay_success.html');
+
+function isCrossOriginIframe(req) {
+  const dest = String(req.get('sec-fetch-dest') || '').toLowerCase();
+  const site = String(req.get('sec-fetch-site') || '').toLowerCase();
+  return dest === 'iframe' && (site === 'cross-site' || site === '');
+}
+
+async function sendIframeReturnBridge(req, res) {
+  const configuredBase = String(await getSetting('site_base_url', '')).trim().replace(/\/+$/, '');
+  const host = req.get('host') || 'localhost:3000';
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const baseOrigin = configuredBase || `${isLocal ? 'http' : 'https'}://${host}`;
+  const payMeta = JSON.stringify({
+    status: 'pending',
+    bridge_only: true,
+    base_origin: baseOrigin,
+  }).replace(/</g, '\\u003c');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  let html = fs.readFileSync(PAY_RETURN_VIEW, 'utf8');
+  html = html.replace('</head>', `<script>window.__PAY_STATUS__=${payMeta};</script></head>`);
+  return res.type('html').send(html);
+}
 
 async function getSessionUser(req) {
   const token = req.cookies?.gritzo_session;
@@ -25,6 +51,9 @@ async function requireUserPage(req, res, next) {
   try {
     const user = await getSessionUser(req);
     if (!user) {
+      if (isCrossOriginIframe(req)) {
+        return sendIframeReturnBridge(req, res);
+      }
       return res.redirect('/h5/pages/reset/login');
     }
     req.user = user;
@@ -95,4 +124,6 @@ module.exports = {
   getSessionAdmin,
   requireAdminPage,
   requireAdminApi,
+  isCrossOriginIframe,
+  sendIframeReturnBridge,
 };
